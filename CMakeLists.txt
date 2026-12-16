@@ -1,0 +1,7 @@
+cmake_minimum_required(VERSION 3.20)
+project(TradeVector LANGUAGES CXX)
+set(CMAKE_CXX_STANDARD 20)
+set(CMAKE_CXX_STANDARD_REQUIRED ON)
+add_executable(exchange engines/matching-engine/main.cpp)
+add_library(sweep SHARED engines/matching-engine/sweep.cpp)
+set_target_properties(sweep PROPERTIES PREFIX "")
