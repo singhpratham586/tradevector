@@ -1,0 +1,44 @@
+name: Terminal checks
+on: [push, pull_request]
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+          cache-dependency-path: apps/web/package-lock.json
+      - name: Compile and test the exchange
+        run: |
+          cmake -S . -B build -DCMAKE_BUILD_TYPE=Release
+          cmake --build build -j2
+          ctest --test-dir build --output-on-failure
+          g++ -std=c++20 -O1 -g -fsanitize=address,undefined -fno-omit-frame-pointer tests/book.cpp -o build/checked
+          ./build/checked
+      - name: Check API and simulation invariants
+        run: |
+          python -m pip install -r requirements.txt
+          python -m pip check
+          ruff check --select F,E9 apps/api engines services packages tests
+          python -m pytest -q
+      - name: Build terminal
+        working-directory: apps/web
+        run: |
+          npm ci
+          npm audit --audit-level=high
+          npm run build
+          npx playwright install --with-deps chromium
+      - name: Exercise the complete workflow
+        run: |
+          python -m uvicorn apps.api.main:app --port 8090 &
+          trap 'kill $!' EXIT
+          curl --retry 12 --retry-connrefused --retry-delay 1 --fail http://127.0.0.1:8090/api/ready
+          node apps/web/tests/terminal.mjs
+          docker compose config --quiet
