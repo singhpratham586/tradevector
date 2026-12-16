@@ -53,3 +53,49 @@ public:
   Report amend(Value, Value, Value);
 };
 }
+
+namespace tv {
+template<class Levels>
+Report Book::cross(Order o, Levels &opposite) {
+  auto crosses = [&](Value p) {
+    return o.policy == Policy::market || (o.side == Side::buy ? p <= o.price : p >= o.price);
+  };
+  if (o.policy == Policy::fok) {
+    Value need = o.qty;
+    for (const auto &[price,queue] : opposite) {
+      if (!crosses(price) || need <= 0) break;
+      for (auto &maker : queue) need -= maker.qty;
+    }
+    if (need > 0) return {Status::cancelled,o.qty,{}};
+  }
+  Report out;
+  while (o.qty && !opposite.empty() && crosses(opposite.begin()->first)) {
+    auto level = opposite.begin();
+    Queue &queue = level->second;
+    Order &maker = queue.front();
+    Value qty = std::min(o.qty, maker.qty);
+    out.trades.push_back({++sequence,maker.id,o.id,maker.price,qty});
+    o.qty -= qty;
+    maker.qty -= qty;
+    if (!maker.qty) {
+      index.erase(maker.id);
+      queue.pop_front();
+      if (queue.empty()) opposite.erase(level);
+    }
+  }
+  out.remaining = o.qty;
+  if (!o.qty) out.status = Status::filled;
+  else if (o.policy == Policy::gtc) {
+    auto &queue = o.side == Side::buy ? bids[o.price] : asks[o.price];
+    queue.push_back(o);
+    index.emplace(o.id,std::prev(queue.end()));
+    out.status = out.trades.empty() ? Status::resting : Status::partial;
+  } else out.status = Status::cancelled;
+  return out;
+}
+
+inline Report Book::submit(Order o) {
+  if (!valid(o) || index.count(o.id) || index.size() >= rules.capacity) return {};
+  return o.side == Side::buy ? cross(o,asks) : cross(o,bids);
+}
+}
