@@ -141,3 +141,63 @@ def book(symbol:str,uid=Depends(current)):
 def screen(uid=Depends(current)):
     frame=market.frame
     return {s:observe(s,frame) for s in SYMBOLS}
+
+@app.get("/api/account")
+def account(uid=Depends(current)):
+    with transaction(True) as db:
+        h,_=mark(db,uid,market.frame)
+        h["orders"]=rows(db,"SELECT * FROM orders WHERE account=? ORDER BY rowid DESC LIMIT 100",uid)
+        h["fills"]=rows(db,"SELECT * FROM fills WHERE account=? ORDER BY id DESC LIMIT 100",uid)
+        h["events"]=rows(db,"SELECT seq,ts,kind,body,digest FROM events WHERE account=? ORDER BY seq DESC LIMIT 100",uid)
+        h["alerts"]=rows(db,"SELECT * FROM alerts WHERE account=? ORDER BY id DESC",uid)
+        h["marks"]=rows(db,"SELECT ts,equity FROM marks WHERE account=? ORDER BY ts DESC LIMIT 500",uid)[::-1]
+        h["runs"]=[dict(ts=t,config=json.loads(c),metrics=json.loads(m)) for t,c,m in db.execute("SELECT ts,config,result FROM studies WHERE account=? ORDER BY id DESC LIMIT 20",(uid,))]
+        return h
+
+@app.post("/api/orders")
+def order(t:Ticket,uid=Depends(trader)):
+    start=time.perf_counter()
+    try: result=submit(uid,t,market.frame)
+    except RuntimeError: raise HTTPException(503,"Execution unavailable. No changes saved.")
+    monitor.record("order",start)
+    if result["status"]=="Rejected": monitor.record("violation",start)
+    return result
+
+@app.delete("/api/orders/{ref}")
+def remove(ref:str,uid=Depends(trader)):
+    with transaction(True) as db: cancel(db,uid,ref)
+    return True
+
+@app.put("/api/limits")
+def limits(body:Limits,uid=Depends(trader)):
+    with transaction(True) as db:
+        db.execute("UPDATE accounts SET limits=? WHERE id=?",(body.model_dump_json(),uid))
+        emit(db,uid,"LimitsChanged",body.model_dump())
+    return True
+
+@app.post("/api/halt/{value}")
+def halt(value:bool,uid=Depends(trader)):
+    with transaction(True) as db:
+        db.execute("UPDATE accounts SET halted=? WHERE id=?",(int(value),uid))
+        if value: cancel(db,uid)
+        emit(db,uid,"HaltChanged",dict(halted=value))
+    return True
+
+@app.post("/api/alerts")
+def alert(body:Alert,uid=Depends(current)):
+    with transaction(True) as db:
+        if db.execute("SELECT count(*) FROM alerts WHERE account=?",(uid,)).fetchone()[0]>=100: raise HTTPException(409,"Delete an alert first")
+        db.execute("INSERT INTO alerts(account,symbol,metric,direction,threshold) VALUES(?,?,?,?,?)",(uid,body.symbol,body.metric,body.direction,body.threshold))
+    return True
+
+@app.delete("/api/alerts/{key}")
+def delete_alert(key:int,uid=Depends(current)):
+    with transaction(True) as db: db.execute("DELETE FROM alerts WHERE account=? AND id=?",(uid,key))
+    return True
+
+@app.get("/api/audit")
+def audit(uid=Depends(current)):
+    with transaction() as db: return {"valid":verify(db,uid)}
+
+@app.get("/api/analytics")
+def analysis(uid=Depends(current)): return analyze(account(uid),market.frame)
