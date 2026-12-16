@@ -28,3 +28,15 @@ export function Lab({d}:{d:Desk}){
  <section className="panel padded form"><h3>Run comparison</h3><Table headers={["UTC","Instrument","Strategy","Return","Sharpe","Drawdown",""]}>{d.a.runs.map((v,i)=><tr key={i}><td>{clock(v.ts)}</td><td>{v.config.symbol}</td><td>{v.config.name}</td><td>{pct(v.metrics["Return %"]!)}</td><td>{v.metrics.Sharpe==null?"—":num(v.metrics.Sharpe)}</td><td>{pct(v.metrics["Drawdown %"]!)}</td><td><button className="up" onClick={()=>set(v.config)}>Restore</button></td></tr>)}</Table></section>
  <section className="panel padded form"><h3>Simulation assumptions</h3><p>Daily bars, 252 periods per year. Long only. Next-open fills use half-spread, adverse slippage, per-side fees and a 1% prior-volume cap. Stops and targets use closing prices. Unadjusted historical prices may include corporate actions. Synthetic histories include calendar days. SPY is a cost-free benchmark. Relative strategies trade one leg. Market making approximates inventory reversion without queue simulation. Past performance cannot predict returns.</p></section></div></div>
 }
+
+function Curves({r,initial}:{r:Result,initial:number}){
+ const all=[...r.equity,...r.benchmark],lo=Math.min(...all),hi=Math.max(...all)
+ const path=(x:number[])=>x.map((n,i)=>i/(x.length-1)*800+","+(167-160*(n-lo)/(hi-lo||1))).join(" ")
+ const months:Record<string,number>={}
+ let prev=initial
+ r.equity.forEach((n,i)=>{const month=date(r.times[i]).slice(0,7);months[month]=(months[month]||1)*n/prev;prev=n})
+ return <><h3 className="row"><span className="up">Equity · {money(r.equity.at(-1)!)}</span><span style={{color:"#639df3"}}>SPY · {money(r.benchmark.at(-1)!)}</span></h3>
+ <svg viewBox="0 0 800 175" className="curves">{[r.benchmark,r.equity].map((x,i)=><polyline key={i} fill="none" stroke={i?"var(--green)":"#639df3"} strokeWidth="2" points={path(x)}/>)}</svg>
+ <small>Drawdown · {pct(Math.min(...r.drawdown))} worst</small><Spark values={r.drawdown} colour="var(--red)"/>
+ <div className="months">{Object.entries(months).map(([k,n])=><div key={k} className={tone(n-1)}><small>{k}</small>{pct(100*(n-1))}</div>)}</div></>
+}
