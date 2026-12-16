@@ -37,7 +37,9 @@ def path(symbol, count, seed="day"):
             max(
                 1,
                 round(
-                    values[-1] * 0.61 + target * 0.39 + rng.gauss(0, price * (0.00158 if seed != "day" else 0.00122))
+                    values[-1] * 0.61
+                    + target * 0.39
+                    + rng.gauss(0, price * (0.00158 if seed != "day" else 0.00122))
                 ),
             )
         )
@@ -59,7 +61,9 @@ def depth(symbol, price, seq):
 
 class Snapshot(dict):
     """Only public fields go over the wire. Each frame owns immutable bar tails."""
+
     tails: dict
+
 
 class Market:
     def __init__(self):
@@ -102,8 +106,9 @@ class Market:
             session="Continuous",
         )
         from services.buckets import advance
-        frame.tails = advance(getattr(self,"frame",None),frame)
-        self.frame=frame
+
+        frame.tails = advance(getattr(self, "frame", None), frame)
+        self.frame = frame
         return frame
 
 

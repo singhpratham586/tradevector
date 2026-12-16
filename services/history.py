@@ -37,7 +37,7 @@ FRAMES = {
 
 def candles(symbol, interval, frame):
     step = FRAMES[interval]
-    tail_bars = getattr(frame, "tails", {}).get((symbol,step),())
+    tail_bars = getattr(frame, "tails", {}).get((symbol, step), ())
     end = tail_bars[0]["time"] if tail_bars else frame["time"] // step * step
     quote = frame["quotes"][symbol]
     rng = Random(symbol + interval)
@@ -76,8 +76,13 @@ def candles(symbol, interval, frame):
             )
         )
     if tail_bars:
-        first=tail_bars[0]
-        rows[-1].update(close=first["close"],high=max(rows[-1]["high"],first["high"]),low=min(rows[-1]["low"],first["low"]),volume=rows[-1]["volume"]+first["volume"])
+        first = tail_bars[0]
+        rows[-1].update(
+            close=first["close"],
+            high=max(rows[-1]["high"], first["high"]),
+            low=min(rows[-1]["low"], first["low"]),
+            volume=rows[-1]["volume"] + first["volume"],
+        )
         rows.extend(tail_bars[1:])
     return validate(rows[-420:])
 

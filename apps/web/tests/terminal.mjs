@@ -50,6 +50,7 @@ try{
  await click("Strategies")
  await click("Run backtest")
  await see("Walk-forward results")
+ await click("Replay")
  await click("Research")
  await click("Compare Apple and Microsoft")
  await see("Interpretation")

@@ -3,6 +3,7 @@ import json
 import logging
 import os
 import time
+import zlib
 from collections import defaultdict, deque
 from contextlib import asynccontextmanager
 from pathlib import Path
@@ -249,9 +250,9 @@ def account(uid=Depends(current)):
             uid,
         )[::-1]
         h["runs"] = [
-            dict(ts=t, config=json.loads(c), metrics=json.loads(m))
-            for t, c, m in db.execute(
-                "SELECT ts,config,result FROM studies WHERE account=? ORDER BY id DESC LIMIT 20",
+            dict(id=i, ts=t, config=json.loads(c), metrics=json.loads(m))
+            for i, t, c, m in db.execute(
+                "SELECT id,ts,config,result FROM studies WHERE account=? ORDER BY id DESC LIMIT 20",
                 (uid,),
             )
         ]
@@ -351,7 +352,7 @@ def test_strategy(c: Study, uid=Depends(current)):
     result = run(bars, bench, c)
     result["folds"] = walk(bars, bench, c)
     with transaction(True) as db:
-        db.execute(
+        saved = db.execute(
             "INSERT INTO studies(account,ts,config,result) VALUES(?,?,?,?)",
             (
                 uid,
@@ -360,7 +361,27 @@ def test_strategy(c: Study, uid=Depends(current)):
                 json.dumps(result["metrics"], allow_nan=False),
             ),
         )
-        emit(db, uid, "StudyCompleted", c.model_dump())
+        db.execute(
+            "INSERT INTO replay_inputs VALUES(?,?)",
+            (saved.lastrowid, zlib.compress(json.dumps([bars, bench]).encode())),
+        )
+        emit(db, uid, "StudyCompleted", c.model_dump() | {"id": saved.lastrowid})
+    return result
+
+
+@app.get("/api/replay/{study}")
+def reproduce(study: int, uid=Depends(current)):
+    with transaction() as db:
+        saved = db.execute(
+            "SELECT config,bars FROM studies JOIN replay_inputs ON study=id WHERE account=? AND id=?",
+            (uid, study),
+        ).fetchone()
+    if not saved:
+        raise HTTPException(404, "No saved inputs for this run")
+    config = Study.model_validate_json(saved["config"])
+    bars, bench = json.loads(zlib.decompress(saved["bars"]))
+    result = run(bars, bench, config)
+    result["folds"] = walk(bars, bench, config)
     return result
 
 

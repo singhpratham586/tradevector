@@ -11,7 +11,10 @@ def test_api(frame):
             assert ws.receive_json()["seq"] >= 1
         assert len(c.get("/api/chart/NVDA").json()["bars"]) == 420
         assert c.get("/api/screen").json()["NVDA"]["Price"] > 0
-        assert c.post("/api/backtest", json={"symbol": "NVDA"}).json()["folds"]
+        study = c.post("/api/backtest", json={"symbol": "NVDA"}).json()
+        assert study["folds"]
+        key = c.get("/api/account").json()["runs"][0]["id"]
+        assert c.get(f"/api/replay/{key}").json() == study
         assert c.post(
             "/api/research", json={"symbol": "NVDA", "text": "buy 10 shares"}
         ).json()["facts"]
@@ -28,6 +31,7 @@ def test_api(frame):
         login = dict(name="sample", password="paper-account-test", create=True)
         assert c.post("/api/login", json=login).is_success
         assert not c.get("/api/account").json()["orders"]
+        assert c.get(f"/api/replay/{key}").status_code == 404
         c.post("/api/logout")
         assert c.post("/api/login", json=login | {"create": False}).is_success
         assert c.get("/api/account").json()["name"] == "sample"
