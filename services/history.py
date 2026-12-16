@@ -37,7 +37,8 @@ FRAMES = {
 
 def candles(symbol, interval, frame):
     step = FRAMES[interval]
-    end = frame["time"] // step * step
+    tail_bars = getattr(frame, "tails", {}).get((symbol,step),())
+    end = tail_bars[0]["time"] if tail_bars else frame["time"] // step * step
     quote = frame["quotes"][symbol]
     rng = Random(symbol + interval)
     scale = min(0.023, 0.0013 * (step / 300) ** 0.44)
@@ -52,7 +53,7 @@ def candles(symbol, interval, frame):
         prior = max(10, round(prior * (1 + rng.gauss(-0.00048, scale))))
         prefix.append(prior)
     series = prefix[::-1] + tail
-    series[-1] = quote["price"]
+    series[-1] = tail_bars[0]["open"] if tail_bars else quote["price"]
     rows = []
     for i, c in enumerate(series):
         o = series[max(0, i - 1)]
@@ -74,7 +75,11 @@ def candles(symbol, interval, frame):
                 volume=volume,
             )
         )
-    return validate(rows)
+    if tail_bars:
+        first=tail_bars[0]
+        rows[-1].update(close=first["close"],high=max(rows[-1]["high"],first["high"]),low=min(rows[-1]["low"],first["low"]),volume=rows[-1]["volume"]+first["volume"])
+        rows.extend(tail_bars[1:])
+    return validate(rows[-420:])
 
 
 def daily(data):

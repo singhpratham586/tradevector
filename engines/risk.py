@@ -45,7 +45,7 @@ def authorize(db, uid, t, frame, resting=False):
         and db.execute(
             "SELECT count(*) FROM orders WHERE account=? AND ts>?", (uid, now - 60)
         ).fetchone()[0]
-        >= l.rate
+        > l.rate
     ):
         return "Order rate limit"
     if t.qty > l.quantity:

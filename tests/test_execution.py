@@ -65,3 +65,9 @@ def test_failure(frame, monkeypatch):
 @pytest.mark.skipif(not library, reason="Build exchange to run native integration")
 def test_sweep(frame):
     assert submit(1, ticket(mode="Exchange"), frame)["status"] == "Filled"
+
+def test_rate_boundary(frame):
+    with transaction(True) as db:
+        db.execute("""UPDATE accounts SET limits='{"rate":1}' WHERE id=1""")
+    assert submit(1,ticket(),frame)["status"]=="Filled"
+    assert submit(1,ticket("nextorder"),frame)["reason"]=="Order rate limit"

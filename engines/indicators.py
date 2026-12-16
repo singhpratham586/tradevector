@@ -57,6 +57,7 @@ def studies(bars, n=14):
     ]
     adx = smooth([None] * (len(x) - len(dx)) + dx, n, True)
     trend = [None] * len(x)
+    upper = lower = 0.0
     rising = True
     for i in range(n - 1, len(x)):
         mid = (h[i] + l[i]) / 2

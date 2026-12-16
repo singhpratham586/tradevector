@@ -48,3 +48,16 @@ def test_notification(frame):
     check_alerts(frame)
     with transaction() as db:
         assert db.execute("SELECT count(*) FROM events").fetchone()[0] == 1
+
+def test_candle_rollover(monkeypatch):
+    from services.market import Market
+    from services.buckets import advance
+    monkeypatch.setattr("services.market.time.time",lambda:1800000000)
+    market=Market()
+    old=market.frame
+    first=candles("NVDA","1m",old)
+    monkeypatch.setattr("services.market.time.time",lambda:1800000061)
+    new=market.tick()
+    assert candles("NVDA","1m",new)[:-1]==first[1:]
+    with pytest.raises(ValueError): advance(new,old)
+    assert candles("NVDA","1m",old)==first

@@ -21,7 +21,7 @@ def path(symbol, count, seed="day"):
         0.71,
         0.64,
         0.88,
-        1.13,
+        1.02,
         1,
     ]
     if symbol != "NVDA":
@@ -37,7 +37,7 @@ def path(symbol, count, seed="day"):
             max(
                 1,
                 round(
-                    values[-1] * 0.61 + target * 0.39 + rng.gauss(0, price * 0.00091)
+                    values[-1] * 0.61 + target * 0.39 + rng.gauss(0, price * (0.00158 if seed != "day" else 0.00122))
                 ),
             )
         )
@@ -57,6 +57,10 @@ def depth(symbol, price, seq):
     return {"bids": side(-1), "asks": side(1)}
 
 
+class Snapshot(dict):
+    """Only public fields go over the wire. Each frame owns immutable bar tails."""
+    tails: dict
+
 class Market:
     def __init__(self):
         self.seq = 0
@@ -72,7 +76,7 @@ class Market:
             prev = self.quotes.get(symbol, {})
             price = prev.get("price", base)
             move = max(1, base // 11000)
-            price += rng.randint(-move, move) + (base - price) // 30
+            price += rng.randint(-move, move) + round((base - price) / 30)
             line = self.lines[symbol][:-1] + [price]
             volume = prev.get(
                 "volume", rng.randrange(6_000_000, 152_000_000)
@@ -90,14 +94,17 @@ class Market:
             )
         self.seq += 1
         self.quotes = quotes
-        self.frame = dict(
+        frame = Snapshot(
             source="Synthetic",
             seq=self.seq,
             time=now,
             quotes=quotes,
             session="Continuous",
         )
-        return self.frame
+        from services.buckets import advance
+        frame.tails = advance(getattr(self,"frame",None),frame)
+        self.frame=frame
+        return frame
 
 
 market = Market()
