@@ -16,7 +16,7 @@ def smooth(x,n,wilder=False):
 
 def relative(up,down):
     if up is None or down is None: return None
-    return 100*up/(up+down) if up+down else 50
+    return 100*(up/(up+down)) if up+down else 50
 
 def rsi(x,n):
     diff=[b-a for a,b in zip(x,x[1:])]
@@ -39,7 +39,7 @@ def studies(bars,n=14):
         u,d=h[i]-h[i-1],l[i-1]-l[i]
         plus.append(u if u>d and u>0 else 0)
         minus.append(d if d>u and d>0 else 0)
-    dx=[None]+[100*abs(a-b)/(a+b) if a+b else 0 for a,b in zip(smooth(plus,n,True)[n-1:],smooth(minus,n,True)[n-1:])]
+    dx=[None]+[100*(abs(a-b)/(a+b)) if a+b else 0 for a,b in zip(smooth(plus,n,True)[n-1:],smooth(minus,n,True)[n-1:])]
     adx=smooth([None]*(len(x)-len(dx))+dx,n,True)
     trend=[None]*len(x)
     rising=True
@@ -80,3 +80,4 @@ def volume_studies(typical,close,volume,n):
             down.append(p*v if p<typical[i-1] else 0)
         obv.append(balance)
     return {"VWAP":vwap,"OBV":obv,"MFI":[None]+[relative(a,b) for a,b in zip(rolling(up,n,sum),rolling(down,n,sum))]}
+
