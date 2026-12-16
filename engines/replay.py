@@ -42,3 +42,15 @@ def run(bars,bench,c,start=0):
     data=metrics([c.capital]+curve,[c.capital]+baseline,profits)
     return dict(metrics=data,equity=curve,benchmark=baseline,drawdown=list(drawdown([c.capital]+curve))[1:],
       trades=trades,times=[b["time"] for b in bars[start:]],signal=actions[-1])
+
+def walk(bars,bench,c):
+    folds=[]
+    for pct in (60,80):
+        split=len(bars)*pct//100
+        end=len(bars)*(pct+20)//100
+        candidates=sorted({max(3,min(c.long-1,40,c.short+i)) for i in (-3,0,3)})
+        trials=[c.model_copy(update={"short":n}) for n in candidates]
+        winner=max(trials,key=lambda t:run(bars[:split],bench[:split],t)["metrics"]["Return %"])
+        test=run(bars[:end],bench[:end],winner,split)
+        folds.append(dict(training=split,short=winner.short,bars=end-split,result=test["metrics"]["Return %"]))
+    return folds
