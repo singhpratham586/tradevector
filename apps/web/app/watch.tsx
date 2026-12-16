@@ -14,7 +14,7 @@ export function Watch({d}:{d:Desk}){
  {menu&&<div className="popup">{["Watchlist","All markets","Technology","ETF","Crypto","Index"].map(g=><button key={g} onClick={()=>{filter(g);toggle(false)}}>{g} {group===g&&<Check/>}</button>)}</div>}</h2>
  <div className="labels watchline"><span>Symbol</span><span></span><span>Last / Chg%</span></div>
  <div className="watchrows">{symbols.map(q=><button key={q.symbol} onClick={()=>d.pick(q.symbol)} className={"watchline "+(q.symbol===d.q.symbol?"selected":"")}>
- <div className="row"><Mark s={q.symbol}/><div className="stack"><b>{q.symbol}</b><small>{q.name.replace(" Corporation","").replace(" Inc.","")}</small></div></div>
+ <div className="row"><Mark s={q.symbol}/><div className="stack"><b>{q.symbol}</b><small>{q.name.replace(" Corporation","").replace(" Inc.","").replace(" Corp.","").replace(" Platforms","").replace("Advanced Micro Devices","AMD").replace(" Chase","")}</small></div></div>
  <Spark values={q.line}/><div className="stack right"><b>{price(q.price)}</b><small className={tone(q.change)}>{pct(q.change)}</small></div></button>)}
  {!symbols.length&&<p className="empty">Add a symbol to get started.</p>}</div>
  <button className="add" onClick={()=>d.show("Manage watchlist")}><Plus/> Add symbol</button></section>
@@ -26,3 +26,4 @@ export function Finder({d,manage}:{d:Desk,manage:boolean}){
  return <Modal title={manage?"Manage watchlist":"Search markets"} close={()=>d.show("")}><div className="row"><Search/><input autoFocus value={text} placeholder="Symbol or company" onKeyDown={e=>{if(e.key==="Enter"&&items[0])select(items[0].symbol)}} onChange={e=>set(e.target.value)}/></div>
  {items.map(q=><button className="result" key={q.symbol} onClick={()=>select(q.symbol)}><Mark s={q.symbol}/><b>{q.symbol}</b><small>{q.name}</small><span className="push">{price(q.price)}</span>{manage&&(d.watch.includes(q.symbol)?<X/>:<Plus/>)}</button>)}{!items.length&&<p>No matches in this market.</p>}</Modal>
 }
+

@@ -87,7 +87,7 @@ nav .popup{left:auto;right:-35px}
 .chart{overflow:hidden;position:relative}
 .chart.full{position:fixed;inset:10px;z-index:10}
 .instrument{display:flex;align-items:center;gap:8px;padding:17px 19px 14px}
-.asset{gap:9px;max-width:100%;justify-content:start}
+.asset{gap:9px;max-width:100%;justify-content:flex-start}
 .asset b{font-size:18px;font-weight:660;letter-spacing:-.45px}
 .asset svg.lucide{color:var(--muted);margin-left:-5px;width:15px}
 .asset span{font-size:13px;color:#a6afbd;font-weight:440;overflow:hidden;text-overflow:ellipsis}
@@ -159,10 +159,10 @@ button.bookline{flex:1;min-height:17px;font-size:12px;font-weight:470;border-rad
 .modal h2,.research h2{border-bottom:1px solid var(--edge);font-size:16px}
 .inside{padding:18px;overflow:auto}
 .inside>.tabs{margin-bottom:20px}
-.result{display:flex;align-items:center;justify-content:start;gap:11px;width:100%;padding:12px 4px;border-bottom:1px solid var(--edge);text-align:left;white-space:normal}
+.result{display:flex;align-items:center;justify-content:flex-start;gap:11px;width:100%;padding:12px 4px;border-bottom:1px solid var(--edge);text-align:left;white-space:normal}
 .form,.column,.numbers>div,.months>div{display:flex;flex-direction:column;gap:16px;min-width:0}
 .form>.tabs button{flex:1}
-.fields,.split{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;align-items:start}
+.fields,.split{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;align-items:flex-start}
 .toast{position:fixed;z-index:40;bottom:50px;right:25px;max-width:90vw;padding:14px 22px;border-radius:6px;background:#222a33;border:1px solid #404954;box-shadow:0 5px 25px #0008}
 .bell{position:relative}.bell sup{position:absolute;right:-3px;top:-1px;background:var(--green);color:#080a0c;padding:1px 4px;border-radius:50%}
 .workspace{padding:18px 20px 65px;max-width:1750px;margin:auto}
@@ -172,11 +172,11 @@ h1{font-size:20px;font-weight:610;letter-spacing:-.55px}
 .equal{grid-template-columns:repeat(2,minmax(0,1fr))}
 .wrap{flex-wrap:wrap}
 .filters{margin:22px 0}.filters input{max-width:130px}
-table{width:100%;border-collapse:collapse;text-align:right;font-size:12px;white-space:nowrap}
-th,td{padding:12px 14px;border-bottom:1px solid var(--edge);max-width:440px;overflow:auto}
-th{position:sticky;top:0;background:#151920;color:#a2acba;font-weight:500;text-transform:capitalize}
-td:first-child,th:first-child{text-align:left}
-tr:hover{background:#ffffff05}
+.scroll table{width:100%;border-collapse:collapse;text-align:right;font-size:12px;white-space:nowrap}
+.scroll th,.scroll td{padding:12px 14px;border-bottom:1px solid var(--edge);max-width:440px;overflow:auto}
+.scroll th{position:sticky;top:0;background:#151920;color:#a2acba;font-weight:500;text-transform:capitalize}
+.scroll td:first-child,.scroll th:first-child{text-align:left}
+.scroll tr:hover{background:#ffffff05}
 td .spark{width:80px;height:23px}
 .scroll{max-height:60vh}
 .trading .activity{grid-column:2/4}
@@ -268,3 +268,23 @@ footer button:last-of-type,footer span:last-child,footer i:nth-last-child(-n+4){
 .last{margin-top:5px}
 }
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
+@media(min-width:941px) and (max-height:829px){
+.desk{min-height:598px;grid-template-rows:minmax(386px,2fr) minmax(184px,1fr);padding-top:8px;padding-bottom:8px;gap:8px}
+.top{height:51px}.ribbon{height:35px}.desk{height:calc(100dvh - 116px)}
+h2{height:39px}.watchrows button{min-height:42px}
+.instrument{padding:8px 14px 6px}.asset .mark{width:25px!important;height:25px!important}
+.last{margin-top:4px}.last strong{font-size:23px}.tools{height:36px}
+.watch .add{height:36px}
+.bookline.labels{height:26px}.spread{height:30px;margin:2px 0}.power{padding:4px 14px 7px}
+button.bookline{font-size:11.5px;min-height:15px}
+.rank button:nth-child(5){display:none}
+.movers .tabs button{padding-top:4px;padding-bottom:6px}
+.mosaic button:nth-child(n){gap:1px}
+}
+@media(min-width:611px){
+.mosaic{grid-template-columns:repeat(16,1fr)}
+.mosaic button:nth-child(n+6){grid-column:span 3}
+.mosaic button:nth-child(n+10){grid-column:span 2}
+}
+@media(min-width:941px) and (max-width:1140px){.instrument .asset span{max-width:90px}.actions{gap:4px}.last span{font-size:12px}.last small{display:none}}
+@media(max-width:375px){.asset span{display:none}.gear{display:none}.watchline .spark{max-width:56px}}

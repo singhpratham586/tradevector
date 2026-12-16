@@ -8,7 +8,7 @@ export function Chart({d,contrast}:{d:Desk,contrast:boolean}){
  const [interval,time]=useState("5m"),[style,choose]=useState("Candles"),[menu,set]=useState(""),[full,expand]=useState(false),[draw,pen]=useState(false),[reset,clear]=useState(0)
  const [period,periodSet]=useState(20),[active,toggle]=useState(["EMA","EMA 50"]),[history,external]=useState(false)
  const {q}=d
- const {data,error}=useResource<ChartData>("chart/"+q.symbol+"?interval="+interval+"&period="+period+"&historical="+history)
+ const {data,error}=useResource<ChartData>("chart/"+q.symbol+"?interval="+interval+"&period="+period+"&historical="+history,history?0:60000)
  const last=data?.bars.at(-1),before=data?.bars.at(-2)
  const current=history?(last?.close||0):q.price,prior=history?(before?.close||0):q.previous
  const change=prior?(current/prior-1)*100:0
@@ -33,3 +33,4 @@ export function Chart({d,contrast}:{d:Desk,contrast:boolean}){
  <div className="fields">{[...Object.keys(data?.series||{}),"EMA 50"].map(x=><button key={x} className={"result "+(active.includes(x)?"up":"")} onClick={()=>toggle(active.includes(x)?active.filter(a=>a!==x):[...active.slice(-3),x])}>{x}{active.includes(x)&&<Check className="push"/>}</button>)}</div></>}</Modal>}
  </section>
 }
+

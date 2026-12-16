@@ -16,7 +16,7 @@ import {Portfolio} from "./portfolio"
 import {Research,News} from "./research"
 import {Monitor} from "./monitor"
 
-const defaults=["NVDA","AAPL","MSFT","TSLA","AMZN","GOOGL","META","AMD","NFLX","JPM","AVGO","PLTR"]
+const defaults=["NVDA","AAPL","MSFT","TSLA","AMZN","GOOGL","META","AMD","NFLX","JPM","AVGO"]
 const pages=["Markets","Trade","Screener","Strategies","Portfolio"]
 const icons=[LayoutGrid,ChartCandlestick,ScanLine,FlaskConical,BriefcaseBusiness]
 const tape=["SPX","NDX","DJI","VIX","BTC","ETH"]
@@ -90,3 +90,4 @@ export default function Terminal(){
  {(message||error)&&<div className="toast" role="status">{message||error}</div>}
  </div>
 }
+
