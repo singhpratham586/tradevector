@@ -1,27 +1,48 @@
 import time
-from statistics import fmean,stdev
-from services.history import candles
-from services.store import transaction,rows
-from packages.events import emit
-from engines.indicators import rsi
+from statistics import fmean, stdev
 
-def observe(symbol,frame):
-    q=frame["quotes"][symbol]
-    bars=candles(symbol,"1D",frame)[-51:]
-    x=[b["close"] for b in bars]
-    returns=[b/a-1 for a,b in zip(x,x[1:])]
-    return {"Price":q["price"]/100,"Change %":q["change"],"Volume":q["volume"],
-      "RSI":rsi(x,14)[-1],"Volatility":100*stdev(returns[-20:])*252**.5,
-      "Relative volume":bars[-1]["volume"]/fmean([b["volume"] for b in bars[-21:-1]]),
-      "Breakout":100*(x[-1]/max(x[-21:-1])-1)}
+from engines.indicators import rsi
+from packages.events import emit
+from services.history import candles
+from services.store import rows, transaction
+
+
+def observe(symbol, frame):
+    q = frame["quotes"][symbol]
+    bars = candles(symbol, "1D", frame)[-51:]
+    x = [b["close"] for b in bars]
+    returns = [b / a - 1 for a, b in zip(x, x[1:])]
+    return {
+        "Price": q["price"] / 100,
+        "Change %": q["change"],
+        "Volume": q["volume"],
+        "RSI": rsi(x, 14)[-1],
+        "Volatility": 100 * stdev(returns[-20:]) * 252**0.5,
+        "Relative volume": bars[-1]["volume"]
+        / fmean([b["volume"] for b in bars[-21:-1]]),
+        "Breakout": 100 * (x[-1] / max(x[-21:-1]) - 1),
+    }
+
 
 def check_alerts(frame):
     with transaction(True) as db:
-        cache={}
-        for a in rows(db,"SELECT * FROM alerts WHERE fired IS NULL"):
-            s=a["symbol"]
-            if s not in cache: cache[s]=observe(s,frame)
-            val=cache[s][a["metric"]]
-            if (val>a["threshold"] if a["direction"]=="Above" else val<a["threshold"]):
-                db.execute("UPDATE alerts SET fired=? WHERE id=?",(int(time.time()),a["id"]))
-                emit(db,a["account"],"AlertTriggered",dict(symbol=s,metric=a["metric"],value=val))
+        cache = {}
+        for a in rows(db, "SELECT * FROM alerts WHERE fired IS NULL"):
+            s = a["symbol"]
+            if s not in cache:
+                cache[s] = observe(s, frame)
+            val = cache[s][a["metric"]]
+            if (
+                val > a["threshold"]
+                if a["direction"] == "Above"
+                else val < a["threshold"]
+            ):
+                db.execute(
+                    "UPDATE alerts SET fired=? WHERE id=?", (int(time.time()), a["id"])
+                )
+                emit(
+                    db,
+                    a["account"],
+                    "AlertTriggered",
+                    dict(symbol=s, metric=a["metric"], value=val),
+                )
