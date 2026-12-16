@@ -1,4 +1,4 @@
-import {useState} from "react"
+import {useEffect,useState} from "react"
 import {Star,ChevronDown,ChartCandlestick,Maximize,Minimize,SlidersHorizontal,PenLine,Trash2,ArrowUpRight,BellPlus,Check} from "lucide-react"
 import {Desk,ChartData} from "./types"
 import {useResource} from "./feed"
@@ -7,13 +7,18 @@ import {Plot} from "./plot"
 export function Chart({d,contrast}:{d:Desk,contrast:boolean}){
  const [interval,time]=useState("5m"),[style,choose]=useState("Candles"),[menu,set]=useState(""),[full,expand]=useState(false),[draw,pen]=useState(false),[reset,clear]=useState(0)
  const [period,periodSet]=useState(20),[active,toggle]=useState(["EMA","EMA 50"]),[history,external]=useState(false)
+ useEffect(()=>{
+   function dismiss(e:KeyboardEvent){if(e.key==="Escape"){if(menu)set("");else expand(false)}}
+   window.addEventListener("keydown",dismiss)
+   return ()=>window.removeEventListener("keydown",dismiss)
+ },[menu])
  const {q}=d
  const {data,error}=useResource<ChartData>("chart/"+q.symbol+"?interval="+interval+"&period="+period+"&historical="+history,history?0:60000)
  const last=data?.bars.at(-1),before=data?.bars.at(-2)
  const current=history?(last?.close||0):q.price,prior=history?(before?.close||0):q.previous
  const change=prior?(current/prior-1)*100:0
  const fav=d.watch.includes(q.symbol)
- return <section className={"panel chart "+(full?"full":"")} onKeyDown={e=>{if(e.key==="Escape")expand(false)}}>
+ return <section className={"panel chart "+(full?"full":"")}>
  <div className="instrument"><div><button className="asset" onClick={()=>d.show("Search")}><Mark s={q.symbol} size={32}/><b>{q.symbol}</b><ChevronDown/><span>{q.name}</span></button>
  <div className="last"><strong>{current?price(current):"—"}</strong><span className={tone(change)}>{change>0?"+":""}{price(current-prior)} ({pct(change)})</span><small>{history?"Historical":"Today"}</small></div></div>
  <div className="actions push"><button className="icon" title="Toggle watchlist" onClick={()=>d.star(q.symbol)}><Star fill={fav?"#f5be53":"none"} color={fav?"#f5be53":undefined}/></button><button className="icon" title="Set alert" onClick={()=>d.show("Alerts")}><BellPlus/></button>
@@ -33,4 +38,5 @@ export function Chart({d,contrast}:{d:Desk,contrast:boolean}){
  <div className="fields">{[...Object.keys(data?.series||{}),"EMA 50"].map(x=><button key={x} className={"result "+(active.includes(x)?"up":"")} onClick={()=>toggle(active.includes(x)?active.filter(a=>a!==x):[...active.slice(-3),x])}>{x}{active.includes(x)&&<Check className="push"/>}</button>)}</div></>}</Modal>}
  </section>
 }
+
 

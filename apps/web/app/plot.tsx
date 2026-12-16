@@ -5,6 +5,7 @@ import {compact,num,price,tone} from "./atoms"
 const palette=["#609eff","#efad4e","#bf8aff","#2ad6a2","#f4cc60","#fc768f"]
 const overlays=["SMA","EMA","Supertrend","Upper band","Lower band","VWAP","EMA 50"]
 export function Plot({data,style,interval,active,period,quote,draw,reset,contrast}:{data:ChartData,style:string,interval:string,active:string[],period:number,quote:number,draw:boolean,reset:number,contrast:boolean}){
+ const range=useRef<{from:number,to:number}|null>(null)
  const box=useRef<HTMLDivElement>(null),latest=useRef<(n:number)=>void>(()=>{}),drawing=useRef(draw)
  const [focus,over]=useState<number|null>(null)
  const [lines,setLines]=useState<number[]>([])
@@ -41,9 +42,9 @@ export function Plot({data,style,interval,active,period,quote,draw,reset,contras
  lines.forEach(price=>main.createPriceLine({price,color:"#ecb052",lineWidth:1,lineStyle:LineStyle.Dashed,axisLabelVisible:true}))
  chart.subscribeClick(e=>{if(e.point&&drawing.current){const v=main.coordinateToPrice(e.point.y);if(v!==null)setLines(old=>[...old,Number(v)])}})
  chart.subscribeCrosshairMove(e=>{over(e.time?bars.findIndex(b=>b.time===e.time):null)})
- chart.timeScale().setVisibleLogicalRange({from:Math.max(0,bars.length-Math.max(48,Math.floor(node.clientWidth/7.2))),to:bars.length+3})
+ chart.timeScale().setVisibleLogicalRange(range.current??{from:Math.max(0,bars.length-Math.max(48,Math.floor(node.clientWidth/7.2))),to:bars.length+3})
  latest.current=(n)=>{const b=bars.at(-1)!;main.update(point(b,n));main.applyOptions({priceLineColor:n>=b.open?green:red})}
- return ()=>{latest.current=()=>{};chart.remove()}
+ return ()=>{range.current=chart.timeScale().getVisibleLogicalRange();latest.current=()=>{};chart.remove()}
  },[data,style,interval,active,lines,contrast])
  useEffect(()=>{latest.current(quote)},[quote,data,style,lines,active,contrast])
  const index=focus!==null&&focus>=0?focus:bars.length-1,b=bars[index]||bars.at(-1)!
@@ -51,3 +52,4 @@ export function Plot({data,style,interval,active,period,quote,draw,reset,contras
  <div className="studies">{active.map((key,i)=><span key={key} style={{color:palette[i]}}>{key}{["EMA","SMA","RSI","ATR","ADX"].includes(key)?" "+period:""} <b>{values[key][index]==null?"—":num(values[key][index]!)}</b></span>)}<span>Vol <b>{compact(b.volume)}</b></span></div>
  {focus!==null&&<div className={"ohlc "+tone(b.close-b.open)}>O {price(b.open)}　H {price(b.high)}　L {price(b.low)}　C {price(b.close)}</div>}</div>
 }
+

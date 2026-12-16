@@ -23,6 +23,7 @@ try{
  await click("RSI")
  await page.keyboard.press("Escape")
  await page.locator(".studies").getByText(/RSI/).waitFor()
+ assert.equal(await page.locator(".shade").count(),0)
  await page.locator(".actions .primary").click()
  await click("Sell")
  assert.equal(await page.locator(".modal").count(),1)
@@ -66,3 +67,5 @@ try{
  if(errors.length) console.log(errors)
  await browser.close()
 }
+
+
