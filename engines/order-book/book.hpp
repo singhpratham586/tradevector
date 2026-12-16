@@ -99,3 +99,32 @@ inline Report Book::submit(Order o) {
   return o.side == Side::buy ? cross(o,asks) : cross(o,bids);
 }
 }
+
+namespace tv {
+inline bool Book::cancel(Value id) {
+  auto found = index.find(id);
+  if (found == index.end()) return false;
+  auto pos = found->second;
+  auto remove = [&](auto &levels) {
+    auto level = levels.find(pos->price);
+    level->second.erase(pos);
+    if (level->second.empty()) levels.erase(level);
+  };
+  if (pos->side == Side::buy) remove(bids); else remove(asks);
+  index.erase(found);
+  return true;
+}
+inline Report Book::amend(Value id, Value price, Value qty) {
+  auto found = index.find(id);
+  if (found == index.end()) return {};
+  Order &old = *found->second;
+  Order updated{id,price,qty,old.side};
+  if (!valid(updated)) return {};
+  if (old.price == price && qty <= old.qty) {
+    old.qty = qty;
+    return {Status::resting,qty,{}};
+  }
+  cancel(id);
+  return submit(updated);
+}
+}
