@@ -201,3 +201,47 @@ def audit(uid=Depends(current)):
 
 @app.get("/api/analytics")
 def analysis(uid=Depends(current)): return analyze(account(uid),market.frame)
+
+@app.post("/api/backtest")
+def test_strategy(c:Study,uid=Depends(current)):
+    frame=market.frame
+    def history(s):
+        return candles(s,"1D",frame) if c.source=="Synthetic" else provider.fetch(s,"TIME_SERIES_DAILY")
+    bars=history(c.symbol)
+    bench=history("SPY")
+    if len(bars)<100 or [x["time"] for x in bars]!=[x["time"] for x in bench]:
+        raise HTTPException(422,"Need at least 100 aligned daily bars")
+    result=run(bars,bench,c)
+    result["folds"]=walk(bars,bench,c)
+    with transaction(True) as db:
+        db.execute("INSERT INTO studies(account,ts,config,result) VALUES(?,?,?,?)",(uid,int(time.time()),c.model_dump_json(),json.dumps(result["metrics"],allow_nan=False)))
+        emit(db,uid,"StudyCompleted",c.model_dump())
+    return result
+
+class Question(Instrument):
+    text:str=Field(min_length=1,max_length=400)
+
+@app.post("/api/research")
+def research(q:Question,uid=Depends(current)):
+    return answer(uid,q.symbol,q.text,market.frame)
+
+@app.get("/api/provider/{symbol}/{kind}")
+def data(symbol:str,kind:str,uid=Depends(current)):
+    check(symbol)
+    if kind not in ["NEWS_SENTIMENT","OVERVIEW","GLOBAL_QUOTE","EARNINGS","DIVIDENDS","SPLITS","INCOME_STATEMENT"]: raise HTTPException(404,"Unknown data type")
+    return provider.fetch(symbol,kind)
+
+@app.get("/api/system")
+def system(uid=Depends(current)):
+    return monitor.stats()
+
+@app.get("/metrics",response_class=PlainTextResponse)
+def metrics():
+    s=monitor.stats()
+    lines=[f"tradevector_{k} {v}" for k,v in s.items() if type(v) in (int,float)]
+    for k,row in s["timings"].items():
+        lines.extend(f"tradevector_{k}_{m} {v}" for m,v in row.items() if v is not None)
+    return "\n".join(lines)+"\n"
+
+static=Path(__file__).resolve().parents[1]/"web"/"out"
+if static.is_dir(): app.mount("/",StaticFiles(directory=static,html=True),name="terminal")
