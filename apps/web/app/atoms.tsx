@@ -27,7 +27,7 @@ export function Modal({title,close,children}:{title:string,close:()=>void,childr
  return <div className="shade" onMouseDown={e=>{if(e.target===e.currentTarget)close()}}><section className="panel modal" role="dialog" aria-modal="true" aria-label={title}><h2>{title}<button className="icon push" aria-label="Close" onClick={close}><X/></button></h2><div className="inside">{children}</div></section></div>
 }
 export function Tabs({items,value,change}:{items:string[],value:string,change:(s:string)=>void}){
- return <div className="tabs">{items.map(x=><button key={x} className={x===value?"active":""} onClick={()=>change(x)}>{x}</button>)}</div>
+ return <div className="tabs">{items.map(x=><button type="button" key={x} className={x===value?"active":""} onClick={()=>change(x)}>{x}</button>)}</div>
 }
 export function Table({headers,children}:{headers:string[],children:ReactNode}){
  return <div className="scroll"><table><thead><tr>{headers.map(h=><th key={h}>{h}</th>)}</tr></thead><tbody>{children}</tbody></table></div>
@@ -35,3 +35,4 @@ export function Table({headers,children}:{headers:string[],children:ReactNode}){
 export function Log({rows,keys}:{rows:RecordRow[],keys:string[]}){
  return rows.length?<Table headers={keys}>{rows.map((row,i)=><tr key={i}>{keys.map(k=><td key={k}>{row[k]==null?"—":k==="ts"?clock(+row[k]!):k==="time"?date(+row[k]!):["fee","pnl","price"].includes(k)?money(+row[k]!):typeof row[k]==="number"&&!Number.isInteger(row[k])?num(+row[k]!):row[k]}</td>)}</tr>)}</Table>:<p className="empty">No activity yet.</p>
 }
+

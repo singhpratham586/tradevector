@@ -25,7 +25,7 @@ export function Portfolio({d,risk}:{d:Desk,risk:boolean}){
  <h3>21-day Monte Carlo</h3><div className="row wrap">{v.percentiles.map((n,i)=><b key={i}>{[5,50,95][i]}% · {money(n)}</b>)}</div><p>Percentiles from 350 seeded bootstrap paths using simulated daily returns. Historical losses may underestimate future shocks.</p></section>
  <section className="panel padded form"><h3>Correlation matrix</h3><Table headers={["Asset",...v.names,"Risk share"]}>{v.names.map((s,i)=><tr key={s}><td>{s}</td>{v.correlations[i].map((n,j)=><td key={j} style={{background:n===null?"":n<0?"#5e2632":"#124b40"}}>{n===null?"—":num(n)}</td>)}<td>{num(v.contribution[i]*100)}%</td></tr>)}</Table>
  <h3>Sampled portfolios · return vs. volatility</h3>
- <svg viewBox="0 0 320 120">{v.allocations.map((x,i)=>{function position(k:"annual"|"vol"){const values=v.allocations.map(y=>y[k]),lo=Math.min(...values);return (x[k]-lo)/(Math.max(...values)-lo||1)}return <circle key={i} cx={5+position("vol")*310} cy={115-position("annual")*110} r="2.8" fill="var(--green)" opacity=".65"><title>{num(x.vol)}% volatility · {pct(x.annual)} return</title></circle>})}</svg>
+ <svg viewBox="0 0 320 120">{v.allocations.map((x,i)=>{function position(k:"annual"|"vol"){const values=v!.allocations.map(y=>y[k]),lo=Math.min(...values);return (x[k]-lo)/(Math.max(...values)-lo||1)}return <circle key={i} cx={5+position("vol")*310} cy={115-position("annual")*110} r="2.8" fill="var(--green)" opacity=".65"><title>{num(x.vol)}% volatility · {pct(x.annual)} return</title></circle>})}</svg>
  <p>Lowest volatility among 80 fully invested long-only samples · {v.names.map((s,i)=>s+" "+num(v.minimum.weights[i]*100,1)+"%").join(" · ")}</p>
  </section></div>}</div>
 }
@@ -38,3 +38,4 @@ function Limits({d}:{d:Desk}){
  <button className="btn" onClick={async()=>{await api("limits",limits,"PUT");await d.refresh();d.notify("Risk limits saved")}}>Save limits</button>
  <p>Suspension cancels working orders. Trading stays blocked while the daily loss threshold is breached.</p></section>
 }
+
