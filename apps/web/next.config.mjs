@@ -1,1 +1,5 @@
-export default {output:'export', devIndicators:false, experimental:{cpus:2}};
+export default {
+  output: "export",
+  devIndicators: false,
+  experimental: { cpus: 2 },
+};
