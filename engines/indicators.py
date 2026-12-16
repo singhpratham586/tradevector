@@ -66,3 +66,17 @@ def studies(bars,n=14):
     "Lower band":[a-2*b if a else None for a,b in zip(sma,dev)],
     "Volatility":[None]+rolling([log(b/a) for a,b in zip(x,x[1:])],n,lambda z:stdev(z)*sqrt(252)*100),
     **volume_studies(typical,x,v,n)}
+
+def volume_studies(typical,close,volume,n):
+    vwap,obv,up,down=[],[],[],[]
+    total=weight=balance=0
+    for i,(p,c,v) in enumerate(zip(typical,close,volume)):
+        total+=p*v
+        weight+=v
+        vwap.append(total/weight if weight else None)
+        if i:
+            balance+=v*((c>close[i-1])-(c<close[i-1]))
+            up.append(p*v if p>typical[i-1] else 0)
+            down.append(p*v if p<typical[i-1] else 0)
+        obv.append(balance)
+    return {"VWAP":vwap,"OBV":obv,"MFI":[None]+[relative(a,b) for a,b in zip(rolling(up,n,sum),rolling(down,n,sum))]}
