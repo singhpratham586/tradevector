@@ -29,3 +29,12 @@ export function Portfolio({d,risk}:{d:Desk,risk:boolean}){
  <p>Lowest volatility among 80 fully invested long-only samples · {v.names.map((s,i)=>s+" "+num(v.minimum.weights[i]*100,1)+"%").join(" · ")}</p>
  </section></div>}</div>
 }
+
+function Limits({d}:{d:Desk}){
+ const [limits,set]=useState(d.a.limits)
+ const labels:Record<string,string>={quantity:"Max shares per order",value:"Max order · USD",loss:"Daily loss · USD",position:"Max shares held",concentration:"Concentration %",exposure:"Exposure %",rate:"Orders per minute",deviation:"Price deviation %"}
+ return <section className="panel padded form"><div className="row wrap"><h3>Pre-trade limits</h3><button className={d.a.halted?"primary push":"danger push"} onClick={async()=>{await api("halt/"+!d.a.halted,{});await d.refresh()}}>{d.a.halted?"Resume trading":"Suspend and cancel all"}</button></div>
+ <div className="numbers">{Object.entries(limits).map(([k,v])=>{const scale=["loss","value"].includes(k)?100:1;return <label key={k}>{labels[k]}<input type="number" value={v/scale} onChange={e=>set({...limits,[k]:Math.round(+e.target.value*scale)})}/></label>})}</div>
+ <button className="btn" onClick={async()=>{await api("limits",limits,"PUT");await d.refresh();d.notify("Risk limits saved")}}>Save limits</button>
+ <p>Suspension cancels working orders. Trading stays blocked while the daily loss threshold is breached.</p></section>
+}
