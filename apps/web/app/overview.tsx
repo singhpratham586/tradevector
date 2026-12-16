@@ -4,30 +4,32 @@ import { Desk } from "./types";
 import { Mark, Tabs, price, pct, tone, compact } from "./atoms";
 
 export function Heat({ d }: { d: Desk }) {
-  const [mode, set] = useState("Stocks");
+  const [mode, set] = useState(d.daily ? "All" : "Stocks");
   const list =
-    mode === "Stocks"
-      ? [
-          "NVDA",
-          "AAPL",
-          "MSFT",
-          "GOOGL",
-          "AMZN",
-          "TSLA",
-          "META",
-          "AMD",
-          "NFLX",
-          "AVGO",
-          "JPM",
-          "PLTR",
-        ]
-      : mode === "Watchlist"
-        ? d.watch.slice(0, 12)
-        : Object.values(d.frame.quotes)
-            .filter((q) => !["Index", "ETF", "Crypto"].includes(q.sector))
-            .sort((a, b) => b.volume - a.volume)
-            .slice(0, 12)
-            .map((q) => q.symbol);
+    mode === "All"
+      ? Object.keys(d.frame.quotes).slice(0, 12)
+      : mode === "Stocks"
+        ? [
+            "NVDA",
+            "AAPL",
+            "MSFT",
+            "GOOGL",
+            "AMZN",
+            "TSLA",
+            "META",
+            "AMD",
+            "NFLX",
+            "AVGO",
+            "JPM",
+            "PLTR",
+          ]
+        : mode === "Watchlist"
+          ? d.watch.filter((s) => d.frame.quotes[s]).slice(0, 12)
+          : Object.values(d.frame.quotes)
+              .filter((q) => !["Index", "ETF", "Crypto"].includes(q.sector))
+              .sort((a, b) => b.volume - a.volume)
+              .slice(0, 12)
+              .map((q) => q.symbol);
   return (
     <section className="panel heat">
       <h2>
@@ -44,7 +46,7 @@ export function Heat({ d }: { d: Desk }) {
           value={mode}
           onChange={(e) => set(e.target.value)}
         >
-          <option>Stocks</option>
+          {d.daily ? <option>All</option> : <option>Stocks</option>}
           <option>Watchlist</option>
           <option>By volume</option>
         </select>
@@ -60,7 +62,7 @@ export function Heat({ d }: { d: Desk }) {
                 key={s}
                 onClick={() => d.pick(s)}
               >
-                <b>{s}</b>
+                <b>{s.replace(".BSE", "")}</b>
                 <span>{pct(q.change)}</span>
               </button>
             )
@@ -84,6 +86,12 @@ export function Movers({ d }: { d: Desk }) {
   const [tab, set] = useState("Gainers");
   const rows = Object.values(d.frame.quotes)
     .filter((q) => !["ETF", "Crypto", "Index"].includes(q.sector))
+    .filter(
+      (q) =>
+        !d.daily ||
+        tab === "Volume" ||
+        (tab === "Losers" ? q.change < 0 : q.change > 0),
+    )
     .sort((a, b) =>
       tab === "Volume"
         ? b.volume - a.volume
@@ -105,10 +113,11 @@ export function Movers({ d }: { d: Desk }) {
       </h2>
       <Tabs items={["Gainers", "Losers", "Volume"]} value={tab} change={set} />
       <div className="rank">
+        {!rows.length && <p className="empty">No matching stocks</p>}
         {rows.slice(0, 5).map((q) => (
           <button key={q.symbol} onClick={() => d.pick(q.symbol)}>
             <Mark s={q.symbol} size={21} />
-            <b>{q.symbol}</b>
+            <b>{q.symbol.replace(".BSE", "")}</b>
             <span className="push">
               {tab === "Volume" ? compact(q.volume) : price(q.price)}
             </span>

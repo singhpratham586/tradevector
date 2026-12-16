@@ -17,6 +17,11 @@ const fields = {
   exit: "RSI exit",
 };
 export function Lab({ d }: { d: Desk }) {
+  const inr = d.daily?.currency === "INR";
+  const benchmark = inr ? "buy and hold" : "SPY";
+  const strategies = d.boot.strategies.filter(
+    (s) => !inr || !["Statistical spread", "Pairs ratio"].includes(s),
+  );
   const [c, set] = useState<Study>({
     symbol: d.q.symbol,
     name: "Moving average",
@@ -32,7 +37,7 @@ export function Lab({ d }: { d: Desk }) {
     size: 70,
     entry: 30,
     exit: 65,
-    source: "Synthetic",
+    source: d.daily ? "Historical" : "Synthetic",
   });
   const [report, save] = useState<{ result: Result; config: Study }>(),
     [busy, wait] = useState(false),
@@ -75,7 +80,7 @@ export function Lab({ d }: { d: Desk }) {
               value={c.source}
               onChange={(e) => set({ ...c, source: e.target.value })}
             >
-              <option>Synthetic</option>
+              {!d.daily && <option>Synthetic</option>}
               <option disabled={!d.boot.provider}>Historical</option>
             </select>
           </label>
@@ -86,7 +91,7 @@ export function Lab({ d }: { d: Desk }) {
             value={c.name}
             onChange={(e) => set({ ...c, name: e.target.value })}
           >
-            {d.boot.strategies.map((s) => (
+            {strategies.map((s) => (
               <option key={s}>{s}</option>
             ))}
           </select>
@@ -98,13 +103,13 @@ export function Lab({ d }: { d: Desk }) {
             onChange={(e) => set({ ...c, second: e.target.value })}
           >
             <option value="">None</option>
-            {d.boot.strategies.map((s) => (
+            {strategies.map((s) => (
               <option key={s}>{s}</option>
             ))}
           </select>
         </label>
         <label>
-          Capital · USD
+          Capital · {inr ? "INR" : "USD"}
           <input
             value={c.capital / 100}
             min={100}
@@ -154,7 +159,7 @@ export function Lab({ d }: { d: Desk }) {
                 </div>
               ))}
             </div>
-            <Curves r={r} initial={report.config.capital} />
+            <Curves inr={inr} r={r} initial={report.config.capital} />
             <h3>Walk-forward results · independent tests</h3>
             <Log
               rows={r.folds}
@@ -170,7 +175,7 @@ export function Lab({ d }: { d: Desk }) {
                 Latest signal ·{" "}
                 {r.signal === 0 ? "Hold" : r.signal > 0 ? "Buy" : "Sell"}
               </b>
-              {!!r.signal && (
+              {report.config.source === "Synthetic" && !!r.signal && (
                 <button
                   className="btn push"
                   onClick={() => {
@@ -191,6 +196,7 @@ export function Lab({ d }: { d: Desk }) {
             </div>
             <h3>Trade history</h3>
             <Log
+              inr={inr}
               rows={[...r.trades].reverse()}
               keys={["time", "side", "price", "qty", "fee", "pnl"]}
             />
@@ -200,7 +206,7 @@ export function Lab({ d }: { d: Desk }) {
             <h1>Backtesting studio</h1>
             <p>
               Choose an instrument and run a strategy to compare its equity,
-              drawdowns and out-of-sample returns against SPY. Previous
+              drawdowns and out-of-sample returns against {benchmark}. Previous
               configurations can be restored below.
             </p>
           </section>
@@ -218,31 +224,37 @@ export function Lab({ d }: { d: Desk }) {
               "",
             ]}
           >
-            {d.a.runs.map((v, i) => (
-              <tr key={i}>
-                <td>{clock(v.ts)}</td>
-                <td>{v.config.symbol}</td>
-                <td>{v.config.name}</td>
-                <td>{pct(v.metrics["Return %"]!)}</td>
-                <td>
-                  {v.metrics.Sharpe == null ? "—" : num(v.metrics.Sharpe)}
-                </td>
-                <td>{pct(v.metrics["Drawdown %"]!)}</td>
-                <td>
-                  <button
-                    className="up"
-                    onClick={async () => {
-                      set(v.config);
-                      const result = await api("replay/" + v.id);
-                      save({ result, config: v.config });
-                      window.scrollTo(0, 0);
-                    }}
-                  >
-                    Replay
-                  </button>
-                </td>
-              </tr>
-            ))}
+            {d.a.runs
+              .filter(
+                (v) =>
+                  v.config.source === c.source &&
+                  !!d.frame.quotes[v.config.symbol],
+              )
+              .map((v, i) => (
+                <tr key={i}>
+                  <td>{clock(v.ts)}</td>
+                  <td>{v.config.symbol}</td>
+                  <td>{v.config.name}</td>
+                  <td>{pct(v.metrics["Return %"]!)}</td>
+                  <td>
+                    {v.metrics.Sharpe == null ? "—" : num(v.metrics.Sharpe)}
+                  </td>
+                  <td>{pct(v.metrics["Drawdown %"]!)}</td>
+                  <td>
+                    <button
+                      className="up"
+                      onClick={async () => {
+                        set(v.config);
+                        const result = await api("replay/" + v.id);
+                        save({ result, config: v.config });
+                        window.scrollTo(0, 0);
+                      }}
+                    >
+                      Replay
+                    </button>
+                  </td>
+                </tr>
+              ))}
           </Table>
         </section>
         <section className="panel padded form">
@@ -252,9 +264,10 @@ export function Lab({ d }: { d: Desk }) {
             half-spread, adverse slippage, per-side fees and a 1% prior-volume
             cap. Stops and targets use closing prices. Unadjusted historical
             prices may include corporate actions. Synthetic histories include
-            calendar days. SPY is a cost-free benchmark. Relative strategies
-            trade one leg. Market making approximates inventory reversion
-            without queue simulation. Past performance cannot predict returns.
+            calendar days. The cost-free benchmark is {benchmark}. Relative
+            strategies trade one leg. Market making approximates inventory
+            reversion without queue simulation. Past performance cannot predict
+            returns.
           </p>
         </section>
       </div>
@@ -262,7 +275,15 @@ export function Lab({ d }: { d: Desk }) {
   );
 }
 
-function Curves({ r, initial }: { r: Result; initial: number }) {
+function Curves({
+  r,
+  initial,
+  inr,
+}: {
+  r: Result;
+  initial: number;
+  inr: boolean;
+}) {
   const all = [...r.equity, ...r.benchmark],
     lo = Math.min(...all),
     hi = Math.max(...all);
@@ -285,9 +306,9 @@ function Curves({ r, initial }: { r: Result; initial: number }) {
   return (
     <>
       <h3 className="row">
-        <span className="up">Equity · {money(r.equity.at(-1)!)}</span>
+        <span className="up">Equity · {money(r.equity.at(-1)!, inr)}</span>
         <span style={{ color: "#639df3" }}>
-          SPY · {money(r.benchmark.at(-1)!)}
+          {inr ? "Buy and hold" : "SPY"} · {money(r.benchmark.at(-1)!, inr)}
         </span>
       </h3>
       <svg viewBox="0 0 800 175" className="curves">

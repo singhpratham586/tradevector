@@ -38,6 +38,8 @@ class AlphaVantage:
             r.raise_for_status()
             d = r.json()
             if kind == "TIME_SERIES_DAILY":
+                if d["Meta Data"]["2. Symbol"].upper() != symbol:
+                    raise ValueError()
                 value = daily(d["Time Series (Daily)"])
             elif kind == "NEWS_SENTIMENT":
                 value = [

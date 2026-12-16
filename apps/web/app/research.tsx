@@ -133,7 +133,9 @@ export function News({ d }: { d: Desk }) {
           news and sentiment.
         </p>
       )}
-      <h3>Simulated market activity</h3>
+      <h3>
+        {d.daily ? "Moves over 1.5% at close" : "Simulated market activity"}
+      </h3>
       {Object.values(d.frame.quotes)
         .filter((q) => Math.abs(q.change) > 1.5)
         .map((q) => (
@@ -142,7 +144,12 @@ export function News({ d }: { d: Desk }) {
             key={q.symbol}
             onClick={() => d.pick(q.symbol)}
           >
-            {clock(d.frame.time)} · {q.name} · {pct(q.change)} today
+            {d.daily
+              ? new Date(d.daily.quotes[q.symbol].asOf * 1000)
+                  .toISOString()
+                  .slice(0, 10)
+              : clock(d.frame.time)}{" "}
+            · {q.name} · {pct(q.change)}
           </button>
         ))}
     </section>

@@ -1,5 +1,6 @@
 import "@fontsource-variable/inter";
 import "./terminal.css";
+import "./markets.css";
 export const metadata = {
   title: "TradeVector · Markets",
   description: "Paper trading, analytics and strategy research",

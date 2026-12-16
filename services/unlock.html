@@ -1,0 +1,27 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow,noarchive">
+<title>TradeVector · Private access</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#080a0e;color:#f2f5fa;font:15px system-ui,sans-serif;min-height:100svh;display:grid;place-items:center;padding:18px}main{width:min(410px,100%);padding:32px;border:1px solid #252a32;border-radius:14px;background:#101318}header{display:flex;gap:10px;font-weight:700;align-items:center;font-size:22px}svg{width:35px;color:#21dcaa}h1{font-size:25px;letter-spacing:-.7px;margin:36px 0 6px}p{line-height:1.5;margin:0;color:#abb6c5;font-size:14px}label{display:block;margin-top:24px;font-weight:550}input,button{width:100%;padding:13px;border-radius:7px;font:inherit}input{background:#080a0e;margin:8px 0 14px;border:1px solid #373e49;color:white}input:focus-visible,button:focus-visible{outline:2px solid #21dcaa}button{cursor:pointer;border:none;color:#06130f;font-weight:650;background:#21dcaa}button:hover{filter:brightness(1.1)}small{display:block;margin-top:18px;color:#929cab}[role=alert]:not(:empty){margin:14px 0;color:#ff7986}
+</style>
+</head>
+<body>
+<main>
+<header><svg viewBox="0 0 44 31" aria-hidden="true"><path fill="currentColor" d="M0 1h10l12 20L34 1h10L26 31h-8L0 1Zm14 0h16l-8 13Z"/></svg>TradeVector</header>
+<h1>Private terminal</h1>
+<p>Enter your access code to open your workspace on this device.</p>
+<form method="post" action="/unlock">
+<input type="hidden" name="username" value="owner" autocomplete="username">
+<label for="password">Access code</label>
+<input required id="password" name="password" type="password" autocomplete="current-password" autocapitalize="off" spellcheck="false" maxlength="120">
+<p role="alert">{{notice}}</p>
+<button type="submit">Unlock TradeVector</button>
+</form>
+<small>Only sign in on a device you trust. Access expires after seven days.</small>
+</main>
+</body>
+</html>

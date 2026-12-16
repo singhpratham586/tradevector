@@ -10,16 +10,20 @@ from services.store import rows, transaction
 def observe(symbol, frame):
     q = frame["quotes"][symbol]
     bars = candles(symbol, "1D", frame)[-51:]
+    return measures(bars, q["price"], q["change"], q["volume"])
+
+
+def measures(bars, price, change, volume):
+    prior_volume = fmean(b["volume"] for b in bars[-21:-1])
     x = [b["close"] for b in bars]
     returns = [b / a - 1 for a, b in zip(x, x[1:])]
     return {
-        "Price": q["price"] / 100,
-        "Change %": q["change"],
-        "Volume": q["volume"],
+        "Price": price / 100,
+        "Change %": change,
+        "Volume": volume,
         "RSI": rsi(x, 14)[-1],
         "Volatility": 100 * stdev(returns[-20:]) * 252**0.5,
-        "Relative volume": bars[-1]["volume"]
-        / fmean([b["volume"] for b in bars[-21:-1]]),
+        "Relative volume": volume / prior_volume if prior_volume else 0,
         "Breakout": 100 * (x[-1] / max(x[-21:-1]) - 1),
     }
 

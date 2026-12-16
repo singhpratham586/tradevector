@@ -2,7 +2,7 @@ import { useState } from "react";
 import { Star } from "lucide-react";
 import { Desk } from "./types";
 import {
-  Tabs,
+  date,
   Mark,
   price,
   Spark,
@@ -19,10 +19,10 @@ export function Screen({ d }: { d: Desk }) {
     [min, limit] = useState(""),
     [op, dir] = useState("Above"),
     [desc, reverse] = useState(true);
-  const { data, error } = useResource<Record<string, Record<string, number>>>(
-    "screen",
-    10000,
-  );
+  const { data: simulated, error } = useResource<
+    Record<string, Record<string, number>>
+  >(d.daily ? "" : "screen", 10000);
+  const data = d.daily?.signals || simulated;
   const universe = Object.values(d.frame.quotes);
   const cols = [
     "Price",
@@ -51,7 +51,10 @@ export function Screen({ d }: { d: Desk }) {
     <section className="panel padded">
       <div className="row wrap">
         <h1>Stock screener</h1>
-        <small>{list.length} results</small>
+        <small>
+          {list.length} results{" "}
+          {d.daily && " · " + d.daily.currency + " · Alpha Vantage"}
+        </small>
       </div>
       <div className="filters row wrap">
         <select
@@ -95,7 +98,15 @@ export function Screen({ d }: { d: Desk }) {
       {error || !data ? (
         <p>{error || "Calculating…"}</p>
       ) : (
-        <Table headers={["Symbol", "Sector", "Session", ...cols, "Watch"]}>
+        <Table
+          headers={[
+            "Symbol",
+            "Sector",
+            d.daily ? "Close date" : "Session",
+            ...cols,
+            "Watch",
+          ]}
+        >
           {list.map((q) => (
             <tr key={q.symbol}>
               <td>
@@ -106,7 +117,11 @@ export function Screen({ d }: { d: Desk }) {
               </td>
               <td>{q.sector}</td>
               <td>
-                <Spark values={q.line} />
+                {d.daily ? (
+                  date(d.daily.quotes[q.symbol].asOf)
+                ) : (
+                  <Spark values={q.line} />
+                )}
               </td>
               {cols.map((k) => (
                 <td
@@ -136,8 +151,10 @@ export function Screen({ d }: { d: Desk }) {
       )}
       <p>
         Daily studies · 14-bar RSI, 20-bar annualized volatility, relative
-        volume and distance from the prior 20-bar closing high. Refreshes every
-        10 seconds.
+        volume and distance from the prior 20-bar closing high.{" "}
+        {d.daily
+          ? "Based on saved daily closes. Compare dates before ranking."
+          : "Refreshes every 10 seconds."}
       </p>
     </section>
   );

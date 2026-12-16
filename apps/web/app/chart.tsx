@@ -14,10 +14,10 @@ import {
 } from "lucide-react";
 import { Desk, ChartData } from "./types";
 import { useResource } from "./feed";
-import { Mark, num, price, pct, tone, Modal } from "./atoms";
+import { Mark, num, date, price, pct, tone, Modal } from "./atoms";
 import { Plot } from "./plot";
 export function Chart({ d, contrast }: { d: Desk; contrast: boolean }) {
-  const [interval, time] = useState("5m"),
+  const [interval, time] = useState(d.daily ? "1D" : "5m"),
     [style, choose] = useState("Candles"),
     [menu, set] = useState(""),
     [full, expand] = useState(false),
@@ -25,7 +25,7 @@ export function Chart({ d, contrast }: { d: Desk; contrast: boolean }) {
     [reset, clear] = useState(0);
   const [period, periodSet] = useState(20),
     [active, toggle] = useState(["EMA", "EMA 50"]),
-    [history, external] = useState(false);
+    [history, external] = useState(!!d.daily);
   useEffect(() => {
     function dismiss(e: KeyboardEvent) {
       if (e.key === "Escape") {
@@ -45,7 +45,8 @@ export function Chart({ d, contrast }: { d: Desk; contrast: boolean }) {
       "&period=" +
       period +
       "&historical=" +
-      history,
+      history +
+      (d.daily ? "&snapshot=" + d.daily.quotes[q.symbol].fetched : ""),
     history ? 0 : 60000,
   );
   const last = data?.bars.at(-1),
@@ -60,17 +61,24 @@ export function Chart({ d, contrast }: { d: Desk; contrast: boolean }) {
         <div>
           <button className="asset" onClick={() => d.show("Search")}>
             <Mark s={q.symbol} size={32} />
-            <b>{q.symbol}</b>
+            <b>{q.symbol.replace(".BSE", "")}</b>
             <ChevronDown />
             <span>{q.name}</span>
           </button>
           <div className="last">
-            <strong>{current ? price(current) : "—"}</strong>
+            <strong>
+              {current
+                ? (d.daily?.currency === "INR" ? "₹" : d.daily ? "$" : "") +
+                  price(current)
+                : "—"}
+            </strong>
             <span className={tone(change)}>
               {change > 0 ? "+" : ""}
               {price(current - prior)} ({pct(change)})
             </span>
-            <small>{history ? "Historical" : "Today"}</small>
+            <small>
+              {d.daily ? d.daily.currency : history ? "Historical" : "Today"}
+            </small>
           </div>
         </div>
         <div className="actions push">
@@ -99,7 +107,11 @@ export function Chart({ d, contrast }: { d: Desk; contrast: boolean }) {
         </div>
       </div>
       <div className="tools">
-        {history ? (
+        {d.daily ? (
+          <span className="asof">
+            1D · {date(d.daily.quotes[q.symbol].asOf)} close
+          </span>
+        ) : history ? (
           <button className="up" onClick={() => external(false)}>
             Daily history · Exit
           </button>
@@ -176,17 +188,19 @@ export function Chart({ d, contrast }: { d: Desk; contrast: boolean }) {
                   {style === x && <Check className="push up" />}
                 </button>
               ))}
-              <button
-                className="result"
-                disabled={!d.boot.provider}
-                onClick={() => {
-                  external(true);
-                  set("");
-                }}
-              >
-                Alpha Vantage · daily history{" "}
-                {d.boot.provider ? "" : "(key required)"}
-              </button>
+              {!d.daily && (
+                <button
+                  className="result"
+                  disabled={!d.boot.provider}
+                  onClick={() => {
+                    external(true);
+                    set("");
+                  }}
+                >
+                  Alpha Vantage · daily history{" "}
+                  {d.boot.provider ? "" : "(key required)"}
+                </button>
+              )}
             </>
           ) : (
             <>

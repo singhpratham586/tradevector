@@ -17,6 +17,12 @@ import { X } from "lucide-react";
 import { useId, ReactNode } from "react";
 import { RecordRow } from "./types";
 const marks: Record<string, [string, string, { path: string }?]> = {
+  "RELIANCE.BSE": ["#bf9856", "#17100a"],
+  "TCS.BSE": ["#4052ad", "#fff"],
+  "HDFCBANK.BSE": ["#104d8a", "#fff"],
+  "INFY.BSE": ["#077fc7", "#fff"],
+  "ICICIBANK.BSE": ["#aa4725", "#fff"],
+  "ITC.BSE": ["#e5eef6", "#184076"],
   NVDA: ["#77b900", "#fff", siNvidia],
   AAPL: ["#eceff4", "#0d0e10", siApple],
   MSFT: ["#fff", "#222"],
@@ -86,8 +92,8 @@ export const num = (x: number, n = 2) =>
     maximumFractionDigits: n,
   });
 export const price = (x: number) => num(x / 100);
-export const money = (x: number) =>
-  (x < 0 ? "−" : "") + "$" + price(Math.abs(x));
+export const money = (x: number, inr = false) =>
+  (x < 0 ? "−" : "") + (inr ? "₹" : "$") + price(Math.abs(x));
 export const pct = (x: number) => (x > 0 ? "+" : "") + num(x) + "%";
 export const tone = (x: number) => (x >= 0 ? "up" : "down");
 export const clock = (ts: number) =>
@@ -223,7 +229,15 @@ export function Table({
     </div>
   );
 }
-export function Log({ rows, keys }: { rows: RecordRow[]; keys: string[] }) {
+export function Log({
+  rows,
+  keys,
+  inr = false,
+}: {
+  rows: RecordRow[];
+  keys: string[];
+  inr?: boolean;
+}) {
   return rows.length ? (
     <Table headers={keys}>
       {rows.map((row, i) => (
@@ -237,7 +251,7 @@ export function Log({ rows, keys }: { rows: RecordRow[]; keys: string[] }) {
                   : k === "time"
                     ? date(+row[k]!)
                     : ["fee", "pnl", "price"].includes(k)
-                      ? money(+row[k]!)
+                      ? money(+row[k]!, inr)
                       : typeof row[k] === "number" && !Number.isInteger(row[k])
                         ? num(+row[k]!)
                         : row[k]}

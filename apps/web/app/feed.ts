@@ -13,6 +13,11 @@ export async function api(
     signal: AbortSignal.timeout(15000),
   });
   const result = await response.json().catch(() => null);
+  if (
+    response.status === 401 &&
+    result?.detail === "Sign in to this private terminal."
+  )
+    location.reload();
   if (!response.ok) throw Error(result?.detail || "Server unavailable");
   return result;
 }
@@ -29,18 +34,22 @@ export function useFeed() {
   }
   useEffect(() => {
     let active = true,
+      ready = false,
+      privateMode = false,
       ws: WebSocket | undefined,
       timer: number,
       last = 0,
       attempts = 0,
       seq = -1;
     function connect() {
-      ws = new WebSocket(
+      if (!active || !ready || ws || (privateMode && document.hidden)) return;
+      const socket = new WebSocket(
         (location.protocol === "https:" ? "wss:" : "ws:") +
           "//" +
           location.host +
           "/stream",
       );
+      ws = socket;
       seq = -1;
       last = Date.now();
       ws.onmessage = (event) => {
@@ -63,20 +72,37 @@ export function useFeed() {
         }
       };
       ws.onclose = () => {
+        if (ws !== socket) return;
+        ws = undefined;
         up(false);
-        if (active)
+        if (active && (!privateMode || !document.hidden))
           timer = window.setTimeout(
             connect,
             Math.min(15000, 500 * 2 ** attempts++),
           );
       };
     }
+    function visibilityChanged() {
+      if (!privateMode || !ready) return;
+      clearTimeout(timer);
+      if (document.hidden) {
+        ws?.close();
+        ws = undefined;
+        up(false);
+      } else {
+        connect();
+        refresh().catch((e) => fail(e.message));
+      }
+    }
+    document.addEventListener("visibilitychange", visibilityChanged);
     api("start", {})
       .then(async (data) => {
         if (!active) return;
         start(data);
         set(data.frame);
         await refresh();
+        privateMode = !!data.private;
+        ready = true;
         if (active) connect();
       })
       .catch((e) => fail(e.message));
@@ -91,6 +117,7 @@ export function useFeed() {
     }, 6000);
     return () => {
       active = false;
+      document.removeEventListener("visibilitychange", visibilityChanged);
       ws?.close();
       clearInterval(pulse);
       clearInterval(poll);
@@ -121,7 +148,11 @@ export function useResource<T>(url: string, ms = 0) {
         .finally(() => (loading = false));
     };
     load();
-    const handle = ms ? setInterval(load, ms) : 0;
+    const handle = ms
+      ? setInterval(() => {
+          if (!document.hidden) load();
+        }, ms)
+      : 0;
     return () => {
       live = false;
       clearInterval(handle);

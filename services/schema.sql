@@ -6,6 +6,8 @@ CREATE TABLE IF NOT EXISTS accounts(
  day INTEGER DEFAULT 0, opening INTEGER DEFAULT 0);
 CREATE TABLE IF NOT EXISTS sessions(
  token TEXT PRIMARY KEY, account INTEGER NOT NULL REFERENCES accounts, expires INTEGER NOT NULL);
+CREATE TABLE IF NOT EXISTS private_devices(
+ digest TEXT PRIMARY KEY, expires INTEGER NOT NULL);
 CREATE TABLE IF NOT EXISTS positions(
  account INTEGER REFERENCES accounts, symbol TEXT, qty INTEGER CHECK(qty>0),
  cost INTEGER CHECK(cost>0), PRIMARY KEY(account,symbol));

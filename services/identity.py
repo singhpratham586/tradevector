@@ -7,6 +7,7 @@ import time
 from fastapi import HTTPException, Request
 
 from packages.events import emit
+from services.private_access import is_cloud
 from services.store import transaction
 
 
@@ -82,6 +83,6 @@ def session(
         max_age=604800,
         httponly=True,
         samesite="strict",
-        secure=os.getenv("COOKIE_SECURE") == "1",
+        secure=is_cloud() or os.getenv("COOKIE_SECURE") == "1",
     )
     return account

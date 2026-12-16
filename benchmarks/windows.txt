@@ -1,0 +1,7 @@
+burst=1 submitted=409600 fills=204800 orders/s=4697317 trades/s=2348658 p50_ns=200 p95_ns=200 p99_ns=300 max_ns=21500
+burst=256 submitted=409600 fills=204800 orders/s=5296047 trades/s=2648023 p50_ns=100 p95_ns=200 p99_ns=600 max_ns=86200
+burst=1 submitted=409600 fills=204800 orders/s=5138775 trades/s=2569387 p50_ns=200 p95_ns=200 p99_ns=300 max_ns=31500
+burst=256 submitted=409600 fills=204800 orders/s=6149725 trades/s=3074862 p50_ns=100 p95_ns=200 p99_ns=500 max_ns=25600
+burst=1 submitted=409600 fills=204800 orders/s=4942108 trades/s=2471054 p50_ns=200 p95_ns=200 p99_ns=200 max_ns=33400
+burst=256 submitted=409600 fills=204800 orders/s=5083853 trades/s=2541926 p50_ns=100 p95_ns=200 p99_ns=600 max_ns=19700
+sampled peak RSS 7.45 MiB, sampled process CPU 82.1% of one core

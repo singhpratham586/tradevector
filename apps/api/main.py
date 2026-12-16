@@ -31,13 +31,14 @@ from engines.risk import mark
 from engines.strategies import Study, registry
 from packages.contracts import Alert, Field, Instrument, Limits, Login, Ticket
 from packages.events import emit, verify
-from services import monitor
+from services import markets, monitor
 from services.execution import cancel, process, submit
 from services.history import FRAMES, candles
 from services.identity import current, identify, session, trader
 from services.instruments import SYMBOLS
 from services.market import depth, market
 from services.notifications import check_alerts, observe
+from services.private_access import PrivateAccess, is_cloud, public_host
 from services.provider import DataUnavailable, provider
 from services.research import answer
 from services.store import initialize, rows, transaction
@@ -77,7 +78,8 @@ app.add_middleware(
         "localhost",
         "127.0.0.1",
         "testserver",
-        os.getenv("TERMINAL_HOST", "localhost"),
+        public_host() or "localhost",
+        *(["healthcheck.railway.app"] if is_cloud() else []),
     ],
 )
 buckets = defaultdict(deque)
@@ -148,6 +150,7 @@ def start(request: Request, response: Response):
     return dict(
         frame=market.frame,
         native=bool(monitor.library),
+        private=is_cloud(),
         strategies=list(registry),
         provider=bool(os.getenv("MARKET_KEY")),
         model=bool(os.getenv("RESEARCH_MODEL") and os.getenv("RESEARCH_URL")),
@@ -188,6 +191,21 @@ def check(symbol):
         raise HTTPException(404, "Unknown instrument")
 
 
+@app.get("/api/daily/{region}")
+def daily_market(region: str, uid=Depends(current)):
+    if region not in markets.CATALOG:
+        raise HTTPException(404, "Unknown market")
+    return markets.snapshot(region)
+
+
+@app.post("/api/daily/{region}/{symbol}")
+def update_daily(region: str, symbol: str, uid=Depends(current)):
+    if symbol not in markets.CATALOG.get(region, {}):
+        raise HTTPException(404, "Unknown listing")
+    markets.history(symbol, refresh=True)
+    return markets.snapshot(region)
+
+
 @app.get("/api/chart/{symbol}")
 def chart(
     symbol: str,
@@ -196,11 +214,12 @@ def chart(
     historical: bool = False,
     uid=Depends(current),
 ):
-    check(symbol)
+    if not historical:
+        check(symbol)
     if interval not in FRAMES:
         raise HTTPException(422, "Unknown timeframe")
     bars = (
-        provider.fetch(symbol, "TIME_SERIES_DAILY")
+        markets.history(symbol)
         if historical
         else candles(symbol, interval, market.frame)
     )
@@ -340,15 +359,15 @@ def test_strategy(c: Study, uid=Depends(current)):
 
     def history(s):
         return (
-            candles(s, "1D", frame)
-            if c.source == "Synthetic"
-            else provider.fetch(s, "TIME_SERIES_DAILY")
+            candles(s, "1D", frame) if c.source == "Synthetic" else markets.history(s)
         )
 
     bars = history(c.symbol)
-    bench = history("SPY")
+    bench = bars if c.symbol in markets.INDIA or c.symbol == "SPY" else history("SPY")
     if len(bars) < 100 or [x["time"] for x in bars] != [x["time"] for x in bench]:
-        raise HTTPException(422, "Need at least 100 aligned daily bars")
+        raise HTTPException(
+            422, "Need 100 matching sessions. Refresh the selected listing and SPY."
+        )
     result = run(bars, bench, c)
     result["folds"] = walk(bars, bench, c)
     with transaction(True) as db:
@@ -396,7 +415,8 @@ def research(q: Question, uid=Depends(current)):
 
 @app.get("/api/provider/{symbol}/{kind}")
 def data(symbol: str, kind: str, uid=Depends(current)):
-    check(symbol)
+    if symbol not in markets.INDIA:
+        check(symbol)
     if kind not in [
         "NEWS_SENTIMENT",
         "OVERVIEW",
@@ -424,6 +444,12 @@ def metrics():
             f"tradevector_{k}_{m} {v}" for m, v in row.items() if v is not None
         )
     return "\n".join(lines) + "\n"
+
+
+if is_cloud():
+    app.add_middleware(
+        PrivateAccess, host=public_host(), verifier=os.getenv("TV_ACCESS_HASH", "")
+    )
 
 
 static = Path(__file__).resolve().parents[1] / "web" / "out"

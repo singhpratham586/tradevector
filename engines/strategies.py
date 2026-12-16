@@ -4,7 +4,9 @@ from typing import Literal
 from pydantic import Field, model_validator
 
 from engines.indicators import rolling, rsi, smooth
-from packages.contracts import Instrument
+from packages.contracts import Contract
+from services.instruments import SYMBOLS
+from services.listings import INDIA, US
 
 registry = {}
 
@@ -17,7 +19,8 @@ def strategy(name):
     return add
 
 
-class Study(Instrument):
+class Study(Contract):
+    symbol: str
     name: str = "Moving average"
     second: str = ""
     short: int = Field(default=10, ge=3, le=40)
@@ -36,6 +39,19 @@ class Study(Instrument):
 
     @model_validator(mode="after")
     def valid(self):
+        if self.source == "Synthetic" and self.symbol not in SYMBOLS:
+            raise ValueError("Unknown paper instrument")
+        if (
+            self.source == "Historical"
+            and self.symbol not in US
+            and self.symbol not in INDIA
+        ):
+            raise ValueError("Unknown daily instrument")
+        if self.symbol in INDIA and {self.name, self.second} & {
+            "Pairs ratio",
+            "Statistical spread",
+        }:
+            raise ValueError("This strategy requires an independent benchmark")
         if (
             self.long <= self.short
             or self.name not in registry

@@ -17,6 +17,7 @@ export type Frame = {
 export type Boot = {
   frame: Frame;
   native: boolean;
+  private?: boolean;
   provider: boolean;
   model: boolean;
   strategies: string[];
@@ -88,7 +89,20 @@ export type Account = {
   alerts: RecordRow[];
   runs: { id: number; ts: number; config: Study; metrics: Measures }[];
 };
+export type DailyQuote = Quote & {
+  asOf: number;
+  fetched: number;
+  sessions: number;
+};
+export type DailyMarket = {
+  catalog: Record<string, [string, string]>;
+  currency: "INR" | "USD";
+  quotes: Record<string, DailyQuote>;
+  signals: Record<string, Record<string, number>>;
+  source: string;
+};
 export type Desk = {
+  daily?: DailyMarket;
   boot: Boot;
   frame: Frame;
   q: Quote;

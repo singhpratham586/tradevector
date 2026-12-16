@@ -1,5 +1,6 @@
 from engines.statistics import drawdown, metrics
 from engines.strategies import signals
+from services.listings import INDIA
 
 
 def run(bars, bench, c, start=0):
@@ -67,6 +68,8 @@ def run(bars, bench, c, start=0):
         curve.append(cash + qty * bar["close"])
         baseline.append(c.capital * bench[i]["close"] // bench[start]["open"])
     data = metrics([c.capital] + curve, [c.capital] + baseline, profits)
+    if c.symbol in INDIA:
+        data["Expectancy INR"] = data.pop("Expectancy $")
     return dict(
         metrics=data,
         equity=curve,

@@ -99,6 +99,13 @@ export function Settings({
       />
       {tab === "Workspace" ? (
         <div className="form">
+          {d.boot.private && (
+            <form method="post" action="/lock">
+              <button className="btn" type="submit">
+                Lock this device
+              </button>
+            </form>
+          )}
           <h3>{d.a.name || "Guest"} · Paper account</h3>
           <button className="btn" onClick={toggle}>
             {contrast ? "Use emerald and red" : "Use blue and amber"}

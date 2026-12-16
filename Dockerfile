@@ -25,7 +25,9 @@ COPY apps/api/ apps/api/
 COPY engines/ engines/
 COPY services/ services/
 COPY packages/ packages/
+COPY scripts/container.py scripts/container.py
+COPY infrastructure/ infrastructure/
 USER terminal
 ENV PYTHONDONTWRITEBYTECODE=1
 EXPOSE 8090
-CMD ["python","-m","uvicorn","apps.api.main:app","--host","0.0.0.0","--port","8090","--no-access-log"]
+CMD ["python","scripts/container.py"]
