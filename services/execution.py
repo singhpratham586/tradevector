@@ -40,3 +40,17 @@ def submit(uid,t,frame):
         emit(db,uid,"OrderSubmitted",t.model_dump(),t.id)
         execute(db,uid,t,frame)
         return dict(get())
+
+def cancel(db,uid,ref=None):
+    for row in db.execute("SELECT id FROM orders WHERE account=? AND status='Open' AND (? IS NULL OR id=?)",(uid,ref,ref)).fetchall():
+        db.execute("UPDATE orders SET status='Cancelled' WHERE account=? AND id=?",(uid,row["id"]))
+        emit(db,uid,"OrderCancelled",dict(reason="Manual"),row["id"])
+
+def process(frame):
+    with transaction(True) as db:
+        for row in rows(db,"SELECT * FROM orders WHERE status='Open' ORDER BY rowid"):
+            t=Ticket(**{k:row[k] for k in Ticket.model_fields})
+            execute(db,row["account"],t.model_copy(update={"qty":row["remaining"]}),frame,True)
+        for (uid,) in db.execute("SELECT DISTINCT account FROM positions").fetchall():
+            h,_=mark(db,uid,frame)
+            if h["halted"]: cancel(db,uid)
