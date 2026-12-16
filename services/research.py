@@ -61,3 +61,15 @@ def answer(uid,symbol,text,frame):
             notes.append(f"{s} · {label} by session direction and 14-bar RSI. Mixed signals are neutral.")
         notes.append("Price data alone cannot establish a cause or predict a reversal.")
     return dict(source=source,time=frame["time"],facts=facts,notes=notes,tool=intent,router=via)
+
+def route(text):
+    url=os.getenv("RESEARCH_URL","")
+    if url.startswith(("https://","http://127.0.0.1:","http://localhost:")) and os.getenv("RESEARCH_MODEL"):
+        try:
+            payload={"model":os.environ["RESEARCH_MODEL"],"messages":[{"role":"user","content":text}],
+                "tool_choice":"required","tools":[{"type":"function","function":{"name":name,"description":"Read "+name,"parameters":{"type":"object","properties":{},"additionalProperties":False}}} for name in tools]}
+            resp=httpx.post(url,headers={"Authorization":"Bearer "+os.getenv("RESEARCH_TOKEN","")},json=payload,timeout=5)
+            name=resp.json()["choices"][0]["message"]["tool_calls"][0]["function"]["name"]
+            if name in tools: return name,"Model routing"
+        except (httpx.HTTPError,KeyError,IndexError,TypeError,ValueError): pass
+    return classify(text),"Local rules"
