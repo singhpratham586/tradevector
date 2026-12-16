@@ -56,3 +56,36 @@ def macd(x,v,benchmark,c):
 @strategy("Breakout")
 def breakout(x,v,benchmark,c):
     return [0 if i<c.long else int(p>max(x[i-c.long:i]))-int(p<min(x[i-c.short:i])) for i,p in enumerate(x)]
+
+def bands(x,n,width):
+    return [0 if i<n else int(p<m-width*d)-int(p>m) for i,(p,m,d) in enumerate(zip(x,rolling(x,n),rolling(x,n,pstdev)))]
+
+@strategy("Bollinger reversion")
+def bollinger(x,v,benchmark,c): return bands(x,c.long,2)
+
+@strategy("Pairs ratio")
+def pairs(x,v,benchmark,c): return bands([a/b for a,b in zip(x,benchmark)],c.long,1.5)
+
+@strategy("Statistical spread")
+def spread(x,v,benchmark,c):
+    return bands([a/x[0]-b/benchmark[0] for a,b in zip(x,benchmark)],c.long,1.8)
+
+@strategy("Market making")
+def inventory(x,v,benchmark,c): return bands(x,c.short,.7)
+
+@strategy("VWAP")
+def vwap(x,v,benchmark,c):
+    notionals=rolling([a*b for a,b in zip(x,v)],c.short,sum)
+    return compare(x,[a/b if b else None for a,b in zip(notionals,rolling(v,c.short,sum))])
+
+@strategy("Volatility filter")
+def volatility(x,v,benchmark,c):
+    returns=[0]+[b/a-1 for a,b in zip(x,x[1:])]
+    return compare(rolling(returns,c.long,pstdev),rolling(returns,c.short,pstdev))
+
+def signals(bars,bench,c):
+    if [b["time"] for b in bars]!=[b["time"] for b in bench]: raise ValueError("Misaligned benchmark")
+    args=([b["close"] for b in bars],[b["volume"] for b in bars],[b["close"] for b in bench],c)
+    primary=registry[c.name](*args)
+    if not c.second: return primary
+    return [a if a==b else 0 for a,b in zip(primary,registry[c.second](*args))]
