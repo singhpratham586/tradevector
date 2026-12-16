@@ -1,0 +1,26 @@
+services:
+  terminal:
+    build: .
+    environment:
+      MARKET_KEY: ${MARKET_KEY:-}
+      RESEARCH_URL: ${RESEARCH_URL:-}
+      RESEARCH_MODEL: ${RESEARCH_MODEL:-}
+      RESEARCH_TOKEN: ${RESEARCH_TOKEN:-}
+      TERMINAL_HOST: terminal
+    ports:
+      - "127.0.0.1:8090:8090"
+    volumes:
+      - data:/srv/state
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8090/api/ready',timeout=3)"]
+      interval: 10s
+      retries: 3
+  metrics:
+    image: prom/prometheus:v3.5.0
+    profiles: [monitoring]
+    ports:
+      - "127.0.0.1:9090:9090"
+    volumes:
+      - ./infrastructure/prometheus.yml:/etc/prometheus/prometheus.yml:ro
+volumes:
+  data:
