@@ -1,5 +1,7 @@
 # Verification record
 
+For the current build, see [Terminal checks on GitHub](https://github.com/singhpratham586/tradevector/actions/workflows/checks.yml). The [first private release run](https://github.com/singhpratham586/tradevector/actions/runs/50060248957) passed native tests and sanitizers, 32 Python tests, the production web build, the browser workflow and Compose configuration validation. The local measurements below describe the earlier benchmark build.
+
 ## Native exchange
 
 The [raw output](../benchmarks/windows.txt) records three invocations on a Windows x64 host with an AMD Ryzen 5 5600H and LLVM-MinGW Clang 23.1.8. The executable was compiled with `-std=c++20 -static -O2`. Run `python benchmarks/measure.py` after compiling the matching_bench target.
@@ -13,7 +15,7 @@ Each trial submitted 409,600 orders of 25 shares at one price. In the alternatin
 
 The harness sampled 7.45 MiB peak process RSS and approximately 82.1% of one CPU core across trials. Process sampling includes setup, sorting and reporting. It can miss peaks. The short runs use steady-clock deltas around one in-memory book submission and exhibit coarse timer quantization. They exclude network, risk, depth reconstruction, Python and database overhead. These are synthetic throughput measurements. No claim is made about exchange connectivity or production latency.
 
-## Checks performed locally
+## Checks performed on the original benchmark build
 
 | Area | Observed result |
 | --- | --- |

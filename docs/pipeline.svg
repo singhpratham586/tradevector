@@ -1,0 +1,120 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink"
+     width="1120" height="604" viewBox="0 0 1120 604" role="img" aria-labelledby="title desc">
+  <title id="title">TradeVector data and deployment pipelines</title>
+  <desc id="desc">Alpha Vantage daily bars are validated and saved for research. A separate simulated feed supplies the paper terminal, where submitted tickets pass risk checks before fills enter SQLite. GitHub pushes to main pass CI before Railway deploys the private app.</desc>
+  <defs>
+    <style>
+      text { font-family: -apple-system,BlinkMacSystemFont,"Segoe UI",Arial,sans-serif; fill: #f0f5fb }
+      .daily { color: #28e2b2 }
+      .paper { color: #ffb44e }
+      .deploy { color: #70afff }
+      .heading { font-size: 24px; font-weight: 650 }
+      .context { font-size: 17px; text-anchor: end; fill: #aebccf }
+      .label { font-size: 21px; font-weight: 650; text-anchor: middle }
+      .detail { font-size: 17px; fill: #b4c1d2; text-anchor: middle }
+      .icon { stroke: currentColor; fill: none; stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round }
+      .packet { fill: currentColor; transform: translateX(14px); animation: flow 3.6s linear infinite }
+      .second { animation-delay: -2.4s }
+      .third { animation-delay: -1.2s }
+      @keyframes flow {
+        0% { opacity: 0; transform: translateX(0) }
+        5% { opacity: 1 }
+        27% { opacity: 1 }
+        33%, 100% { opacity: 0; transform: translateX(32px) }
+      }
+      @media (prefers-reduced-motion: reduce) { .packet { animation: none } }
+    </style>
+    <g id="arrow" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M0 0h38" stroke-width="2" opacity=".48"/>
+      <path d="m32-6 6 6-6 6" stroke-width="2.6"/>
+    </g>
+    <g id="lane">
+      <rect x="32" y="27" width="6" height="23" rx="3" fill="currentColor"/>
+      <g fill="#111923" stroke="#2a3746" stroke-width="1.5">
+        <rect x="32" y="66" width="222" height="114" rx="11"/>
+        <rect x="310" y="66" width="222" height="114" rx="11"/>
+        <rect x="588" y="66" width="222" height="114" rx="11"/>
+        <rect x="866" y="66" width="222" height="114" rx="11" stroke="currentColor" stroke-opacity=".65"/>
+      </g>
+      <rect x="867" y="67" width="220" height="112" rx="10" fill="currentColor" opacity=".055"/>
+      <use xlink:href="#arrow" x="263" y="123"/>
+      <use xlink:href="#arrow" x="541" y="123"/>
+      <use xlink:href="#arrow" x="819" y="123"/>
+    </g>
+    <g id="traffic">
+      <circle class="packet" cx="263" cy="123" r="4"/>
+      <circle class="packet second" cx="541" cy="123" r="4"/>
+      <circle class="packet third" cx="819" cy="123" r="4"/>
+    </g>
+  </defs>
+
+  <rect x="1" y="1" width="1118" height="602" rx="16" fill="#0a0f16" stroke="#263343" stroke-width="2"/>
+  <path d="M32 200h1056M32 400h1056" stroke="#25303d" stroke-width="1.5"/>
+
+  <g class="daily">
+    <use xlink:href="#lane"/>
+    <text x="52" y="47" class="heading">Daily research</text>
+    <text x="1088" y="46" class="context">US · USD   /   BSE · INR   ·   On demand</text>
+    <g class="icon" transform="translate(0 94)">
+      <path d="M132-8v5m0 12v4m11-26v4m0 11v6m11-15v3m0 10v4"/>
+      <path d="M129-3h6V9h-6zM140-9h6V2h-6zM151-4h6V6h-6z"/>
+      <path d="M414-11h-5v22h5m14-22h5v22h-5m-13-11 4 4 8-9"/>
+      <path d="M686-8a13 5 0 1 0 26 0 13 5 0 1 0-26 0v16c0 7 26 7 26 0V-8M686 0c0 7 26 7 26 0"/>
+      <path d="M963 12v-24m0 24h28M968 4l6-8 6 4 10-11m-7 0h7v7"/>
+    </g>
+    <g class="label">
+      <text x="143" y="135">Alpha Vantage</text><text x="421" y="135">FastAPI</text>
+      <text x="699" y="135">Saved history</text><text x="977" y="135">Research</text>
+    </g>
+    <g class="detail">
+      <text x="143" y="161">Daily OHLCV</text><text x="421" y="161">Validate bars</text>
+      <text x="699" y="161">JSON per symbol</text><text x="977" y="161">Charts &amp; backtests</text>
+    </g>
+    <use xlink:href="#traffic"/>
+  </g>
+
+  <g class="paper" transform="translate(0 200)">
+    <use xlink:href="#lane"/>
+    <text x="52" y="47" class="heading">Paper trading</text>
+    <text x="1088" y="46" class="context">Simulated quotes   ·   Virtual funds only</text>
+    <g class="icon" transform="translate(0 94)">
+      <path d="M128 1h6l4-12 8 23 4-11h8"/>
+      <path d="M407-10h28v6a4 4 0 0 0 0 8v6h-28V4a4 4 0 0 0 0-8zM424-9v3m0 5v2m0 5v3"/>
+      <path d="M699-14l12 5v7q0 10-12 16-12-6-12-16v-7zM693 0l4 4 8-9"/>
+      <rect x="964" y="-12" width="26" height="24" rx="3"/>
+      <path d="M964-5h26M972-5v17m6-11h6m-6 5h6"/>
+    </g>
+    <g class="label">
+      <text x="143" y="135">Synthetic feed</text><text x="421" y="135">Paper ticket</text>
+      <text x="699" y="135">Risk &amp; fills</text><text x="977" y="135">SQLite ledger</text>
+    </g>
+    <g class="detail">
+      <text x="143" y="161">WebSocket · ~2 s</text><text x="421" y="161">Manual submission</text>
+      <text x="699" y="161">C++20 or Quote</text><text x="977" y="161">Positions &amp; journal</text>
+    </g>
+    <use xlink:href="#traffic"/>
+  </g>
+
+  <g class="deploy" transform="translate(0 400)">
+    <use xlink:href="#lane"/>
+    <text x="52" y="47" class="heading">Deployment</text>
+    <text x="1088" y="46" class="context">Private repository   ·   Production</text>
+    <g class="icon" transform="translate(0 94)">
+      <circle cx="135" cy="-9" r="3.5"/><circle cx="135" cy="10" r="3.5"/>
+      <circle cx="151" cy="-9" r="3.5"/><path d="M135-5v11m16-11c0 10-16 2-16 11"/>
+      <circle cx="421" r="13"/><path d="m414 0 5 5 9-10"/>
+      <path d="M692 9h-2a7 7 0 0 1-1-14 10 10 0 0 1 20 1 7 7 0 0 1-1 13h-2M699 13V-2m-6 6 6-6 6 6"/>
+      <rect x="966" y="-2" width="22" height="15" rx="3"/>
+      <path d="M970-2v-5a7 7 0 1 1 14 0v5m-7 6v3"/>
+    </g>
+    <g class="label">
+      <text x="143" y="135">Push to main</text><text x="421" y="135">GitHub Actions</text>
+      <text x="699" y="135">Railway</text><text x="977" y="135">Private terminal</text>
+    </g>
+    <g class="detail">
+      <text x="143" y="161">Git commit</text><text x="421" y="161">Build &amp; test</text>
+      <text x="699" y="161">Deploy after CI</text><text x="977" y="161">HTTPS &amp; access code</text>
+    </g>
+    <use xlink:href="#traffic"/>
+  </g>
+</svg>

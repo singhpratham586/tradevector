@@ -1,93 +1,158 @@
 # TradeVector
 
-TradeVector combines US and Indian end-of-day market research with a separate paper trading terminal.
+[![Terminal checks on main](https://github.com/singhpratham586/tradevector/actions/workflows/checks.yml/badge.svg?branch=main)](https://github.com/singhpratham586/tradevector/actions/workflows/checks.yml)
 
-![Markets workspace on a synthetic feed](docs/terminal.png)
+Research US and Indian stocks, test a strategy against a benchmark, and practice order execution with **$100,000 in virtual cash**. The paper terminal runs without an API key. Add an Alpha Vantage key to explore historical daily prices.
 
-## Open this workspace
+[Install and run](#install-and-run) · [First paper trade](#first-paper-trade) · [Daily prices](#daily-prices) · [Features](#features) · [Troubleshooting](#troubleshooting)
 
-On the prepared Windows machine, double-click **TradeVector.cmd**. The launcher opens [the terminal](http://127.0.0.1:8090/) and runs one local API worker. Keep the console open during use. If a server is already listening, the launcher opens the existing instance.
+## How it works
 
-### Daily research
+![Three animated flows. Daily prices go from Alpha Vantage through FastAPI to saved history and research. Simulated quotes feed manual paper orders, risk checks and the SQLite ledger. GitHub Actions checks main before Railway deploys the private terminal.](docs/pipeline.svg)
 
-With MARKET_KEY configured, choose **US** for USD or **India** for BSE listings in INR. The ribbon shows a subset of saved listings. Press **/** to open another symbol. **Load daily** requests a history from Alpha Vantage. Dates on the chart identify the trading session. The price is an unadjusted daily close and can be delayed.
+The animation illustrates the three flows. For live build status, select the **Terminal checks** badge or [open the latest workflow run](https://github.com/singhpratham586/tradevector/actions/workflows/checks.yml) to follow each step.
 
-- **Daily brief** or **R** compares the most recent saved session. Heatmap, movers and breadth exclude older listings. The screener shows each listing's own date.
-- **Technical overview** shows a rising trend when the close exceeds the 20-day average and that average exceeds the 50-day average. The reverse order gives a falling trend. Relative volume compares the latest volume with the previous 20 sessions.
-- **Alerts** saves conditions per market and local profile in this browser. Open the market and refresh the daily prices to evaluate changes. There are no background or email notifications.
-- **Backtest** runs a simulation over at least 100 saved daily bars. US studies need matching SPY dates. Indian studies compare the stock against a buy-and-hold allocation in the same stock and exclude pair strategies. Returns omit dividends and can reflect splits.
-- **Daily close** opens the refresh controls. Refresh one symbol or the current market. A bulk refresh spaces requests by 14 seconds. Switching markets or leaving the research workspace stops pending requests. New listings, provider reports and updates share the [provider quota](https://www.alphavantage.co/support/).
+| Workspace | Prices | What you can do |
+| --- | --- | --- |
+| **Paper** | Simulated quotes stream over WebSocket about every 2 seconds. | Inspect market depth, place virtual orders and review fills, risk and P&L. |
+| **US / India** | Alpha Vantage daily bars in USD or BSE prices in INR. Updates happen on request. | Compare saved sessions, screen stocks and run historical backtests. |
 
-### Paper workspace
+**All orders are simulated.** Daily prices can be delayed. TradeVector has no broker connection and cannot send real orders.
 
-Choose **Paper** to use a simulated market. Trade, Portfolio and Risk management always use this workspace. The daily dashboard cannot send orders to a broker.
+## Install and run
 
-A guest gets $100,000 of virtual cash. Open **Settings → Register** before placing trades you want to retain across logins. Registration creates a separate account. Switching users ends access to the guest account. Sessions expire after seven days.
+You need Git and access to this private repository. Sign in to GitHub when prompted. After cloning, run the commands for **one** setup method from the `tradevector` folder.
 
-1. Press **/** to search. Click a watchlist row or heatmap tile to load a symbol. Change the interval, zoom with the mouse wheel and drag the plot to inspect history. Use the pen to add a horizontal level.
-2. Click a depth row for a limit ticket or press **T** for a market ticket. Review the mode and journal note before submitting. Orders, fills and audit events appear under **Trade**.
-3. Open **Strategies**, choose an instrument and run a backtest. The comparison table can replay an earlier configuration on its archived bars. A synthetic strategy signal can open a review ticket. Submission always requires a separate action.
-4. Use **More → Risk management** to set limits or suspend trading and cancel pending orders. **More → System monitor** shows measurements from this process and can check the event digest chain.
-5. Press **R** for read-only research. Local rules recognize trend, comparisons, momentum, portfolio and strategy questions. Fundamentals, earnings and news need a provider key.
+```sh
+git clone https://github.com/singhpratham586/tradevector.git
+cd tradevector
+```
 
-## Design priorities
+If you use GitHub SSH keys, replace the first command with `git clone git@github.com:singhpratham586/tradevector.git`.
 
-The most important failure mode is a retry that debits the same account twice. TradeVector claims each client order ID inside a SQLite write transaction. Risk decisions, fills, weighted cost, fees, account mutations and event digests commit together. A repeated request with identical terms returns its stored order. Changing the terms while reusing the ID returns a conflict.
+### Docker
 
-A second challenge is making a study reproducible while prices move. Every saved run archives the exact input bars and benchmark alongside the strategy version. On replay the server recomputes the result. The signal uses the preceding close, and the execution uses the next open. Each forward test selects a parameter using an earlier window.
+Start Docker Desktop or Docker Engine with Compose v2 or later. Docker builds the web app, API and C++ exchange. No local Python or Node installation is required.
 
-The C++20 exchange uses a single writer per book. Matching works in integer ticks and quantities and has no database or network dependency. The web terminal uses that library for snapshot sweeps. A separate quote mode applies a deterministic spread and slippage rule. Both modes use virtual funds only.
+```sh
+docker compose up --build -d
+docker compose ps
+```
 
-## Build from a clean checkout
+When `terminal` is healthy, open **[http://127.0.0.1:8090](http://127.0.0.1:8090/)**. The [readiness check](http://127.0.0.1:8090/api/ready) should return `"ready": true`. Its `Synthetic` label refers to the paper feed, even when daily research is enabled.
 
-Use Python 3.13, Node 22, CMake 3.20+ and a C++20 compiler. On Windows use a Visual Studio developer shell with the C++ workload or a working LLVM toolchain. The prepared Windows build used LLVM-MinGW. Run from the repository root.
+| Task | Command |
+| --- | --- |
+| Follow startup logs | `docker compose logs -f terminal` |
+| Stop the stack and keep the ledger | `docker compose down` |
+| Start again | `docker compose up -d` |
+| Include [Prometheus](http://127.0.0.1:9090/) | `docker compose --profile monitoring up --build -d` |
+| Stop both services | `docker compose --profile monitoring down` |
+
+Compose stores the database and daily prices in the `data` volume at `/srv/state`. Adding `-v` to `down` removes that volume.
+
+### Native
+
+Install **Python 3.13**, **Node.js 22 with npm**, **CMake 3.20+** and a **C++20 compiler**. Use the same architecture for Python and the compiler. No virtual environment activation is needed.
+
+<details>
+<summary><strong>Windows · PowerShell</strong></summary>
+
+Install the **Desktop development with C++** workload from Visual Studio Build Tools, then open Developer PowerShell in the repository. Check that `python --version` reports 3.13.
 
 ```powershell
 python -m venv .venv
-.venv\Scripts\python -m pip install -r requirements.txt
+.\.venv\Scripts\python.exe -m pip install -r requirements.txt
+cmake -S . -B build -DCMAKE_BUILD_TYPE=Release
+cmake --build build --config Release
+ctest --test-dir build -C Release --output-on-failure
+npm.cmd --prefix apps/web ci
+npm.cmd --prefix apps/web run build
+.\TradeVector.cmd
+```
+
+The launcher opens the browser when the API is ready. On later visits, double-click **TradeVector.cmd** and keep its console open. If a healthy instance is already running, the launcher opens that instance.
+
+</details>
+
+<details>
+<summary><strong>Linux or macOS · Bash or Zsh</strong></summary>
+
+Use a C++20 toolchain such as GCC or Clang. On Linux, install the `venv` package for your Python version if your distribution ships it separately.
+
+```sh
+python3.13 -m venv .venv
+.venv/bin/python -m pip install -r requirements.txt
 cmake -S . -B build -DCMAKE_BUILD_TYPE=Release
 cmake --build build --config Release
 ctest --test-dir build -C Release --output-on-failure
 npm --prefix apps/web ci
 npm --prefix apps/web run build
-.venv\Scripts\python -m pytest -q
-.\TradeVector.cmd
+.venv/bin/python scripts/serve.py --no-browser
 ```
 
-On Linux, activate the virtual environment with `source .venv/bin/activate`, use `python` for the Python commands, and start with `python scripts/serve.py --no-browser`. Build the static terminal before starting the server. Rebuild after frontend changes. Restart the API after native builds. Without the library, Exchange mode is disabled and Quote mode remains available.
+Open **[http://127.0.0.1:8090](http://127.0.0.1:8090/)**. Reuse the final command to start it again.
 
-An alternative is `docker compose up --build`. The optional command `docker compose --profile monitoring up --build` also runs Prometheus on loopback port 9090. A named volume holds the ledger. Keep the service on loopback and run a single worker.
+</details>
 
-## Optional data and research
+Press **Ctrl+C** in the server console to stop a native instance. Native installs save the ledger in `state/terminal.db` and daily histories in `state/markets/`.
 
-Copy .env.example to .env and restart. Keep credentials off the client and out of Git.
+## First paper trade
 
-| Setting | Purpose |
+![Paper terminal with an NVDA candlestick chart, watchlist, order book, sector heatmap and market movers](docs/terminal.png)
+
+1. Open **Markets**. Without a provider key the app starts in Paper automatically. If you see market tabs, select **Paper**.
+2. To keep trades across sign-ins, open **Settings → Register** before trading. Registration creates a new profile. Guest positions stay with the guest session.
+3. Press `/`, search for `NVDA` and select it. Press `T` to open a paper ticket. Set **Buy**, **Market** and **1** share. Add a journal note and select **Buy 1 NVDA · Paper**.
+4. Open **Trade → Orders** to check the result. Review the fill under **Trades**, the holding under **Positions** and your note under **Journal**.
+5. Open **Strategies**, choose **Moving average** and select **Run backtest**. Compare the equity curve with SPY. In **Run comparison**, select **Replay** to repeat the run with the original bars.
+
+## Daily prices
+
+1. Get an [Alpha Vantage API key](https://www.alphavantage.co/support/#api-key). If the repository root already contains `.env`, edit it in place. Otherwise, copy [`.env.example`](.env.example) with `Copy-Item .env.example .env` in PowerShell or `cp .env.example .env` in Bash or Zsh.
+2. Set `MARKET_KEY=your_key_here` in `.env`. Keep it out of Git, screenshots and browser code. The hosted terminal's access code is a separate credential.
+3. Restart the native server. With Docker, run `docker compose up -d --force-recreate terminal` to load the new environment.
+4. Select **US**, search for `NVDA` and choose **Load daily**. Load `SPY` too for US backtests. Switch to **India** and load `RELIANCE` to see BSE prices in rupees.
+5. Open **Daily brief** with `R` to compare the latest saved session. Select **Daily close** to refresh one symbol or a market.
+
+A fresh checkout has no saved prices. Opening saved charts reuses the local history. Bulk refresh spaces calls 14 seconds apart and shares the provider quota with reports and news. A failed refresh preserves the previous history. Check the session date before comparing stocks.
+
+Historical backtests need at least 100 sessions. US runs require matching SPY dates. Indian studies use buy-and-hold in the selected stock and omit the two spread strategies. Prices are unadjusted, so splits can affect results and dividends are excluded.
+
+## Features
+
+| Area | What to try |
 | --- | --- |
-| MARKET_KEY | [Alpha Vantage](https://www.alphavantage.co/documentation/) for daily bars, company data, statements, earnings, distributions, splits, quotes and headlines |
-| RESEARCH_URL, RESEARCH_MODEL, RESEARCH_TOKEN | Optional HTTPS or loopback chat-completions endpoint for selecting a read-only tool. Enabling it sends the text of each submitted question to that endpoint. |
-| TRADEVECTOR_DB | SQLite path, defaulting to state/terminal.db |
-| COOKIE_SECURE | Set to 1 when the client connection uses HTTPS |
+| **Markets and Screener** | Compare movers and heatmaps, filter listings, inspect candlesticks and moving averages, or draw a horizontal price level. |
+| **Research and alerts** | Press `R` for a daily brief or paper research. Check relative volume and trend. Daily alerts stay in the current browser and update when prices refresh. |
+| **Strategy lab** | Test 11 strategies in Paper or US mode and 9 in India. Compare drawdown, Sharpe ratio, trade history and walk-forward results. Signals use the previous close and executions use the next open. |
+| **Paper exchange** | Choose the C++20 depth simulator or the Quote model. Try market orders and GTC, IOC or FOK limits. Repeated submissions with the same order ID and terms settle once. |
+| **Portfolio and risk** | Inspect exposure, correlations, historical VaR and CVaR, and 21-day simulations. Use **More → Risk management** to change limits or suspend paper trading. |
+| **Audit and monitoring** | Inspect fills and the event log. Open **More → System monitor** to verify the event digest chain and check process metrics. |
 
-Alpha Vantage daily bars are saved under the markets folder beside the configured database. Reopening charts and running the screener reuse saved files. The provider client also caches responses for 15 minutes with a 13-second request interval and a one-minute failure cooldown. If SPY is missing, load or refresh it before running US backtests. Coverage depends on the provider. A failed refresh keeps the previous saved history. Keep the local environment file and state folder private.
+## Troubleshooting
 
-## Private cloud deployment
+| Symptom | What to check |
+| --- | --- |
+| Docker cannot connect to its engine | Start Docker Desktop or the Docker daemon. Run `docker compose ps` again. |
+| Port 8090 is busy | Run one copy at a time. Stop the existing native server or Compose stack before switching methods. |
+| “Build the web terminal first” | Run the npm install and build commands above. The server expects `apps/web/out/index.html`. Rebuild after frontend edits. |
+| Exchange is disabled | Build the C++ targets and restart the API. The loader looks in `build/` and `build/Release/`. Quote mode works without the library. |
+| US and India are missing | Check `MARKET_KEY` in the root `.env` and restart or recreate the service. A new listing still needs **Load daily**. |
+| A daily refresh fails | Check the provider quota and the last saved date. Allow time between requests. Successful responses are cached for 15 minutes. |
 
-The Railway deployment uses a single container with HTTPS at the platform edge. Anyone who knows the address can reach the sign-in page and readiness check. The workspace, provider requests, WebSocket, API docs and metrics require an access cookie. **Settings → Lock this device** clears that browser's access. Use a registered paper profile to see the same account on both devices. Browser favorites and daily alerts are local to each device.
+## Tests and deployment
 
-The service uses the production Dockerfile. Set the Railway health check to `/api/ready` with a 120-second timeout and enable sleep when idle. Attach one persistent volume at `/srv/state` before first use. Set `RAILWAY_RUN_UID=0` for a root-owned mount. The startup script assigns the state directory to the terminal user, drops root privileges and starts one worker on the assigned port. Keep one replica to avoid duplicate simulation loops.
+After a native build, run these checks from the repository root.
 
-Set `TV_PRIVATE=1` and provide `TV_ACCESS_HASH` as a private service variable. Generate an access code with at least 24 cryptographically random bytes, encode it as URL-safe text, and store the lowercase SHA-256 hex digest of that exact text on the service. This mechanism requires a random secret and is unsuitable for a human-chosen password. Keep the code in a password manager. Replacing the digest and restarting the service revokes previous access. The automatically assigned domain must match `RAILWAY_PUBLIC_DOMAIN`. Use `TERMINAL_HOST` for a standalone private deployment behind a trusted HTTPS proxy.
+| Check | Command |
+| --- | --- |
+| Exchange | `ctest --test-dir build -C Release --output-on-failure` |
+| API and strategies on Windows | `.\.venv\Scripts\python.exe -m pytest -q` |
+| API and strategies on Linux or macOS | `.venv/bin/python -m pytest -q` |
 
-Provide `MARKET_KEY` through the host's private environment, never as a build argument. Files under `infrastructure/initial-prices/` are optional first-run daily price snapshots. Exclude the local account database, credentials and session files from the build context. Check the host's current spending limits and storage retention before enabling the service. A sleeping service may take a moment to wake.
+[GitHub Actions](.github/workflows/checks.yml) runs native tests and sanitizers, Python checks, the web build, a browser workflow and Compose validation. The private Railway service tracks `main` and waits for those checks to pass before deploying. It runs one API worker with a persistent volume. The access code protects the hosted workspace. Local installs listen on loopback.
 
-## Verification and scope
+[Architecture](docs/architecture.md) · [API and model assumptions](docs/operations.md) · [Configuration and Railway setup](docs/deployment.md) · [Benchmarks and test notes](docs/verification.md) · [Local API explorer](http://127.0.0.1:8090/docs)
 
-- [Architecture and implementation gates](docs/architecture.md)
-- [API, accounting, strategy assumptions and limitations](docs/operations.md)
-- [Native benchmarks and test record](docs/verification.md)
-- [Interactive API schema](http://127.0.0.1:8090/docs)
-
-This release targets local research. It uses a static Next.js build, FastAPI, SQLite, a bounded in-memory quote history and a native exchange library. A public multi-user deployment, real-time licensed feeds, distributed recovery and institutional execution are outside the verified scope.
-
-The source is MIT licensed. Third-party packages and marks retain their own terms. Lightweight Charts™ is provided by [TradingView](https://www.tradingview.com/).
+[MIT license](LICENSE). Lightweight Charts™ is provided by [TradingView](https://www.tradingview.com/). Third-party packages and marks retain their own terms.
